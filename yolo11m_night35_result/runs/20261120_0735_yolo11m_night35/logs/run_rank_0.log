@@ -1,0 +1,116 @@
+2026-11-20 00:35:07 | INFO     | __main__:1069 - ++++++++++++++++++++ CONFIG ++++++++++++++++++++
+2026-11-20 00:35:07 | INFO     | __main__:1161 - world_size=2 device=cuda:0 amp=True run_dir=/kaggle/working/runs/20261120_0735_yolo11m_night35
+2026-11-20 00:35:07 | DEBUG    | __main__:1162 - [Rank 0] local_rank=0 device=cuda:0
+2026-11-20 00:35:07 | INFO     | __main__:1069 - ++++++++++++++++++++ PREPROCESSING DATA ++++++++++++++++++++
+2026-11-20 00:35:08 | INFO     | __main__:324 - split     ảnh thiếu nhãn dòng hỏng         car  motorcycle       truck         bus
+2026-11-20 00:35:08 | INFO     | __main__:326 - train    1235          0         0        2261        1789        1421         324
+2026-11-20 00:35:08 | INFO     | __main__:326 - valid     156          0         0         283         214         176          35
+2026-11-20 00:35:08 | INFO     | __main__:326 - test      156          0         0         273         229         181          46
+2026-11-20 00:35:08 | INFO     | __main__:1069 - ++++++++++++++++++++ DATA ++++++++++++++++++++
+2026-11-20 00:35:10 | INFO     | __main__:1177 - train: 1235 ảnh, 38 batch/GPU | val: 156 ảnh, 5 batch/GPU | test: 156 ảnh, 10 batch/GPU
+2026-11-20 00:35:10 | INFO     | __main__:1179 - Mất cân bằng lớp (trọng số nghịch tần suất, càng lớn càng hiếm): car=0.37, motorcycle=0.47, truck=0.59, bus=2.58
+2026-11-20 00:35:10 | INFO     | __main__:1069 - ++++++++++++++++++++ MODEL ++++++++++++++++++++
+2026-11-20 00:35:11 | INFO     | __main__:547 - Pretrained yolo11m.pt: chép 643/649 tensor (phần còn lại: lớp phân loại khác số lớp, khởi tạo mới)
+2026-11-20 00:35:11 | INFO     | __main__:560 - Model yolo11m.yaml: 20.06M tham số, train được 20.06M (freeze_backbone=False, backbone = layer 0-10)
+2026-11-20 00:35:11 | DEBUG    | __main__:852 - param group backbone_decay: 50 tensor, lr=0.0001, wd=0.0005
+2026-11-20 00:35:11 | DEBUG    | __main__:852 - param group backbone_no_decay: 100 tensor, lr=0.0001, wd=0.0
+2026-11-20 00:35:11 | DEBUG    | __main__:852 - param group head_decay: 62 tensor, lr=0.001, wd=0.0005
+2026-11-20 00:35:11 | DEBUG    | __main__:852 - param group head_no_decay: 118 tensor, lr=0.001, wd=0.0
+2026-11-20 00:35:11 | INFO     | __main__:1069 - ++++++++++++++++++++ TRAINING ++++++++++++++++++++
+2026-11-20 00:36:09 | INFO     | __main__:814 - Epoch 1/100 - train_loss 5.2929 - val_loss 5.1603 - val_map50 0.5574 - val_map 0.2929
+2026-11-20 00:36:10 | INFO     | __main__:821 -   -> best mới (val_map=0.2929), đã lưu /kaggle/working/runs/20261120_0735_yolo11m_night35/best_model/model.pt
+2026-11-20 00:36:55 | INFO     | __main__:814 - Epoch 2/100 - train_loss 3.8795 - val_loss 7.5527 - val_map50 0.4845 - val_map 0.2483
+2026-11-20 00:37:41 | INFO     | __main__:814 - Epoch 3/100 - train_loss 3.8329 - val_loss 8.9385 - val_map50 0.5146 - val_map 0.2662
+2026-11-20 00:38:24 | INFO     | __main__:814 - Epoch 4/100 - train_loss 3.7244 - val_loss 6.5732 - val_map50 0.6932 - val_map 0.3875
+2026-11-20 00:38:24 | INFO     | __main__:821 -   -> best mới (val_map=0.3875), đã lưu /kaggle/working/runs/20261120_0735_yolo11m_night35/best_model/model.pt
+2026-11-20 00:39:08 | INFO     | __main__:814 - Epoch 5/100 - train_loss 3.5918 - val_loss 4.7712 - val_map50 0.7347 - val_map 0.4234
+2026-11-20 00:39:08 | INFO     | __main__:821 -   -> best mới (val_map=0.4234), đã lưu /kaggle/working/runs/20261120_0735_yolo11m_night35/best_model/model.pt
+2026-11-20 00:39:53 | INFO     | __main__:814 - Epoch 6/100 - train_loss 3.5591 - val_loss 4.5840 - val_map50 0.7572 - val_map 0.4562
+2026-11-20 00:39:53 | INFO     | __main__:821 -   -> best mới (val_map=0.4562), đã lưu /kaggle/working/runs/20261120_0735_yolo11m_night35/best_model/model.pt
+2026-11-20 00:40:38 | INFO     | __main__:814 - Epoch 7/100 - train_loss 3.4044 - val_loss 3.9364 - val_map50 0.8152 - val_map 0.4824
+2026-11-20 00:40:38 | INFO     | __main__:821 -   -> best mới (val_map=0.4824), đã lưu /kaggle/working/runs/20261120_0735_yolo11m_night35/best_model/model.pt
+2026-11-20 00:41:24 | INFO     | __main__:814 - Epoch 8/100 - train_loss 3.3290 - val_loss 3.7083 - val_map50 0.8065 - val_map 0.4921
+2026-11-20 00:41:25 | INFO     | __main__:821 -   -> best mới (val_map=0.4921), đã lưu /kaggle/working/runs/20261120_0735_yolo11m_night35/best_model/model.pt
+2026-11-20 00:42:10 | INFO     | __main__:814 - Epoch 9/100 - train_loss 3.2698 - val_loss 3.6197 - val_map50 0.8120 - val_map 0.5092
+2026-11-20 00:42:10 | INFO     | __main__:821 -   -> best mới (val_map=0.5092), đã lưu /kaggle/working/runs/20261120_0735_yolo11m_night35/best_model/model.pt
+2026-11-20 00:42:55 | INFO     | __main__:814 - Epoch 10/100 - train_loss 3.2334 - val_loss 3.6001 - val_map50 0.8186 - val_map 0.4970
+2026-11-20 00:43:42 | INFO     | __main__:814 - Epoch 11/100 - train_loss 3.1329 - val_loss 3.3782 - val_map50 0.8458 - val_map 0.5251
+2026-11-20 00:43:42 | INFO     | __main__:821 -   -> best mới (val_map=0.5251), đã lưu /kaggle/working/runs/20261120_0735_yolo11m_night35/best_model/model.pt
+2026-11-20 00:44:27 | INFO     | __main__:814 - Epoch 12/100 - train_loss 3.1176 - val_loss 3.3530 - val_map50 0.8478 - val_map 0.5328
+2026-11-20 00:44:27 | INFO     | __main__:821 -   -> best mới (val_map=0.5328), đã lưu /kaggle/working/runs/20261120_0735_yolo11m_night35/best_model/model.pt
+2026-11-20 00:45:13 | INFO     | __main__:814 - Epoch 13/100 - train_loss 3.0848 - val_loss 3.3534 - val_map50 0.8382 - val_map 0.5385
+2026-11-20 00:45:13 | INFO     | __main__:821 -   -> best mới (val_map=0.5385), đã lưu /kaggle/working/runs/20261120_0735_yolo11m_night35/best_model/model.pt
+2026-11-20 00:46:00 | INFO     | __main__:814 - Epoch 14/100 - train_loss 3.0134 - val_loss 3.3623 - val_map50 0.8309 - val_map 0.5188
+2026-11-20 00:46:44 | INFO     | __main__:814 - Epoch 15/100 - train_loss 3.0254 - val_loss 3.4069 - val_map50 0.8492 - val_map 0.5334
+2026-11-20 00:47:28 | INFO     | __main__:814 - Epoch 16/100 - train_loss 2.9998 - val_loss 3.3868 - val_map50 0.8607 - val_map 0.5220
+2026-11-20 00:48:12 | INFO     | __main__:814 - Epoch 17/100 - train_loss 2.9784 - val_loss 3.2728 - val_map50 0.8306 - val_map 0.5270
+2026-11-20 00:48:57 | INFO     | __main__:814 - Epoch 18/100 - train_loss 2.9483 - val_loss 3.2413 - val_map50 0.8674 - val_map 0.5635
+2026-11-20 00:48:57 | INFO     | __main__:821 -   -> best mới (val_map=0.5635), đã lưu /kaggle/working/runs/20261120_0735_yolo11m_night35/best_model/model.pt
+2026-11-20 00:49:42 | INFO     | __main__:814 - Epoch 19/100 - train_loss 2.9404 - val_loss 3.2464 - val_map50 0.8687 - val_map 0.5614
+2026-11-20 00:50:25 | INFO     | __main__:814 - Epoch 20/100 - train_loss 2.9145 - val_loss 3.2705 - val_map50 0.8910 - val_map 0.5789
+2026-11-20 00:50:26 | INFO     | __main__:821 -   -> best mới (val_map=0.5789), đã lưu /kaggle/working/runs/20261120_0735_yolo11m_night35/best_model/model.pt
+2026-11-20 00:51:10 | INFO     | __main__:814 - Epoch 21/100 - train_loss 2.8963 - val_loss 3.2042 - val_map50 0.8704 - val_map 0.5742
+2026-11-20 00:51:56 | INFO     | __main__:814 - Epoch 22/100 - train_loss 2.8581 - val_loss 3.1651 - val_map50 0.8652 - val_map 0.5572
+2026-11-20 00:52:42 | INFO     | __main__:814 - Epoch 23/100 - train_loss 2.8346 - val_loss 3.1961 - val_map50 0.8543 - val_map 0.5625
+2026-11-20 00:53:27 | INFO     | __main__:814 - Epoch 24/100 - train_loss 2.8105 - val_loss 3.1764 - val_map50 0.8907 - val_map 0.5775
+2026-11-20 00:54:10 | INFO     | __main__:814 - Epoch 25/100 - train_loss 2.8064 - val_loss 3.2188 - val_map50 0.8612 - val_map 0.5595
+2026-11-20 00:54:53 | INFO     | __main__:814 - Epoch 26/100 - train_loss 2.7878 - val_loss 3.1213 - val_map50 0.8871 - val_map 0.5735
+2026-11-20 00:55:37 | INFO     | __main__:814 - Epoch 27/100 - train_loss 2.7748 - val_loss 3.0974 - val_map50 0.8967 - val_map 0.5948
+2026-11-20 00:55:37 | INFO     | __main__:821 -   -> best mới (val_map=0.5948), đã lưu /kaggle/working/runs/20261120_0735_yolo11m_night35/best_model/model.pt
+2026-11-20 00:56:21 | INFO     | __main__:814 - Epoch 28/100 - train_loss 2.7247 - val_loss 3.1284 - val_map50 0.8711 - val_map 0.5702
+2026-11-20 00:57:05 | INFO     | __main__:814 - Epoch 29/100 - train_loss 2.6986 - val_loss 3.1497 - val_map50 0.8949 - val_map 0.5908
+2026-11-20 00:57:48 | INFO     | __main__:814 - Epoch 30/100 - train_loss 2.7245 - val_loss 3.1485 - val_map50 0.8728 - val_map 0.5745
+2026-11-20 00:58:33 | INFO     | __main__:814 - Epoch 31/100 - train_loss 2.6401 - val_loss 3.1433 - val_map50 0.8692 - val_map 0.5679
+2026-11-20 00:59:17 | INFO     | __main__:814 - Epoch 32/100 - train_loss 2.6722 - val_loss 3.1133 - val_map50 0.8812 - val_map 0.5849
+2026-11-20 01:00:00 | INFO     | __main__:814 - Epoch 33/100 - train_loss 2.6259 - val_loss 3.0927 - val_map50 0.8861 - val_map 0.5848
+2026-11-20 01:00:42 | INFO     | __main__:814 - Epoch 34/100 - train_loss 2.6421 - val_loss 3.0997 - val_map50 0.8884 - val_map 0.5843
+2026-11-20 01:01:27 | INFO     | __main__:814 - Epoch 35/100 - train_loss 2.6089 - val_loss 3.1460 - val_map50 0.8896 - val_map 0.5707
+2026-11-20 01:02:11 | INFO     | __main__:814 - Epoch 36/100 - train_loss 2.5645 - val_loss 3.0828 - val_map50 0.8906 - val_map 0.5917
+2026-11-20 01:02:54 | INFO     | __main__:814 - Epoch 37/100 - train_loss 2.5561 - val_loss 3.0318 - val_map50 0.8975 - val_map 0.5973
+2026-11-20 01:02:54 | INFO     | __main__:821 -   -> best mới (val_map=0.5973), đã lưu /kaggle/working/runs/20261120_0735_yolo11m_night35/best_model/model.pt
+2026-11-20 01:03:36 | INFO     | __main__:814 - Epoch 38/100 - train_loss 2.5594 - val_loss 3.1147 - val_map50 0.8715 - val_map 0.5742
+2026-11-20 01:04:20 | INFO     | __main__:814 - Epoch 39/100 - train_loss 2.5273 - val_loss 3.0420 - val_map50 0.9017 - val_map 0.5954
+2026-11-20 01:05:04 | INFO     | __main__:814 - Epoch 40/100 - train_loss 2.5315 - val_loss 3.1857 - val_map50 0.8803 - val_map 0.5625
+2026-11-20 01:05:50 | INFO     | __main__:814 - Epoch 41/100 - train_loss 2.4686 - val_loss 3.0374 - val_map50 0.9095 - val_map 0.5998
+2026-11-20 01:05:50 | INFO     | __main__:821 -   -> best mới (val_map=0.5998), đã lưu /kaggle/working/runs/20261120_0735_yolo11m_night35/best_model/model.pt
+2026-11-20 01:06:33 | INFO     | __main__:814 - Epoch 42/100 - train_loss 2.4675 - val_loss 3.0149 - val_map50 0.9065 - val_map 0.6079
+2026-11-20 01:06:33 | INFO     | __main__:821 -   -> best mới (val_map=0.6079), đã lưu /kaggle/working/runs/20261120_0735_yolo11m_night35/best_model/model.pt
+2026-11-20 01:07:16 | INFO     | __main__:814 - Epoch 43/100 - train_loss 2.4633 - val_loss 3.0390 - val_map50 0.9124 - val_map 0.6008
+2026-11-20 01:07:59 | INFO     | __main__:814 - Epoch 44/100 - train_loss 2.4547 - val_loss 3.0345 - val_map50 0.8969 - val_map 0.5782
+2026-11-20 01:08:42 | INFO     | __main__:814 - Epoch 45/100 - train_loss 2.4112 - val_loss 3.0327 - val_map50 0.9105 - val_map 0.5921
+2026-11-20 01:09:25 | INFO     | __main__:814 - Epoch 46/100 - train_loss 2.4002 - val_loss 3.0270 - val_map50 0.9099 - val_map 0.6024
+2026-11-20 01:10:09 | INFO     | __main__:814 - Epoch 47/100 - train_loss 2.3699 - val_loss 3.0338 - val_map50 0.8903 - val_map 0.5873
+2026-11-20 01:10:51 | INFO     | __main__:814 - Epoch 48/100 - train_loss 2.3779 - val_loss 3.0124 - val_map50 0.9237 - val_map 0.6107
+2026-11-20 01:10:52 | INFO     | __main__:821 -   -> best mới (val_map=0.6107), đã lưu /kaggle/working/runs/20261120_0735_yolo11m_night35/best_model/model.pt
+2026-11-20 01:11:35 | INFO     | __main__:814 - Epoch 49/100 - train_loss 2.3851 - val_loss 2.9917 - val_map50 0.9147 - val_map 0.6105
+2026-11-20 01:12:17 | INFO     | __main__:814 - Epoch 50/100 - train_loss 2.3751 - val_loss 3.0235 - val_map50 0.9086 - val_map 0.5967
+2026-11-20 01:13:00 | INFO     | __main__:814 - Epoch 51/100 - train_loss 2.3603 - val_loss 3.0251 - val_map50 0.8914 - val_map 0.5935
+2026-11-20 01:13:45 | INFO     | __main__:814 - Epoch 52/100 - train_loss 2.3163 - val_loss 3.0303 - val_map50 0.9041 - val_map 0.5965
+2026-11-20 01:14:28 | INFO     | __main__:814 - Epoch 53/100 - train_loss 2.2909 - val_loss 3.0040 - val_map50 0.9084 - val_map 0.5999
+2026-11-20 01:15:12 | INFO     | __main__:814 - Epoch 54/100 - train_loss 2.2959 - val_loss 3.0621 - val_map50 0.9194 - val_map 0.6095
+2026-11-20 01:15:55 | INFO     | __main__:814 - Epoch 55/100 - train_loss 2.3048 - val_loss 2.9965 - val_map50 0.9108 - val_map 0.6036
+2026-11-20 01:16:38 | INFO     | __main__:814 - Epoch 56/100 - train_loss 2.2529 - val_loss 3.0254 - val_map50 0.9095 - val_map 0.6022
+2026-11-20 01:17:22 | INFO     | __main__:814 - Epoch 57/100 - train_loss 2.2429 - val_loss 3.0292 - val_map50 0.9131 - val_map 0.6010
+2026-11-20 01:18:03 | INFO     | __main__:814 - Epoch 58/100 - train_loss 2.2346 - val_loss 3.0154 - val_map50 0.8977 - val_map 0.5947
+2026-11-20 01:18:44 | INFO     | __main__:814 - Epoch 59/100 - train_loss 2.1961 - val_loss 3.0128 - val_map50 0.8963 - val_map 0.5959
+2026-11-20 01:19:28 | INFO     | __main__:814 - Epoch 60/100 - train_loss 2.1877 - val_loss 3.0236 - val_map50 0.9068 - val_map 0.5969
+2026-11-20 01:20:12 | INFO     | __main__:814 - Epoch 61/100 - train_loss 2.2011 - val_loss 3.0258 - val_map50 0.9085 - val_map 0.6014
+2026-11-20 01:20:55 | INFO     | __main__:814 - Epoch 62/100 - train_loss 2.1992 - val_loss 2.9867 - val_map50 0.9041 - val_map 0.6017
+2026-11-20 01:21:38 | INFO     | __main__:814 - Epoch 63/100 - train_loss 2.1502 - val_loss 2.9819 - val_map50 0.9075 - val_map 0.6078
+2026-11-20 01:22:21 | INFO     | __main__:814 - Epoch 64/100 - train_loss 2.1331 - val_loss 2.9916 - val_map50 0.9001 - val_map 0.6025
+2026-11-20 01:23:03 | INFO     | __main__:814 - Epoch 65/100 - train_loss 2.1158 - val_loss 2.9908 - val_map50 0.9070 - val_map 0.6086
+2026-11-20 01:23:44 | INFO     | __main__:814 - Epoch 66/100 - train_loss 2.1162 - val_loss 2.9954 - val_map50 0.8975 - val_map 0.6066
+2026-11-20 01:24:27 | INFO     | __main__:814 - Epoch 67/100 - train_loss 2.0873 - val_loss 3.0324 - val_map50 0.8929 - val_map 0.6014
+2026-11-20 01:25:10 | INFO     | __main__:814 - Epoch 68/100 - train_loss 2.0597 - val_loss 3.0056 - val_map50 0.8949 - val_map 0.6051
+2026-11-20 01:25:10 | INFO     | __main__:654 - EarlyStopping: val_map không tăng 20 epoch -> dừng ở epoch 68
+2026-11-20 01:25:10 | INFO     | __main__:1194 - Xong: best val_map=0.6107 ở epoch 48
+2026-11-20 01:25:10 | INFO     | __main__:1069 - ++++++++++++++++++++ TEST ++++++++++++++++++++
+2026-11-20 01:25:18 | INFO     | __main__:1106 - FINE-TUNED (test): mAP50=0.8980  mAP50-95=0.5970  mAP75=0.6655
+2026-11-20 01:25:18 | INFO     | __main__:1107 -   lớp             AP50  AP50-95
+2026-11-20 01:25:18 | INFO     | __main__:1109 -   car           0.9432   0.6934
+2026-11-20 01:25:18 | INFO     | __main__:1109 -   motorcycle    0.8486   0.3882
+2026-11-20 01:25:18 | INFO     | __main__:1109 -   truck         0.9515   0.6873
+2026-11-20 01:25:18 | INFO     | __main__:1109 -   bus           0.8486   0.6191
+2026-11-20 01:25:18 | INFO     | __main__:1069 - ++++++++++++++++++++ PLOTTING ++++++++++++++++++++
+2026-11-20 01:25:19 | INFO     | __main__:1202 - Đã lưu /kaggle/working/runs/20261120_0735_yolo11m_night35/training_curves.pdf
+2026-11-20 01:25:19 | INFO     | __main__:1205 - Kết quả trong /kaggle/working/runs/20261120_0735_yolo11m_night35

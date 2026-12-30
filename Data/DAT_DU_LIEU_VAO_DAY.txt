@@ -1,0 +1,8 @@
+Tải bộ dữ liệu "Vietnamese vehicle" phiên bản 3, định dạng YOLOv8:
+https://universe.roboflow.com/car-classification/vietnamese-vehicle
+
+Giải nén vào thư mục này sao cho có đúng cấu trúc:
+Data/Vietnamese vehicle.v3-2023-02-01-5-31pm.yolov8/train/images, train/labels
+Data/Vietnamese vehicle.v3-2023-02-01-5-31pm.yolov8/valid/images, valid/labels
+Data/Vietnamese vehicle.v3-2023-02-01-5-31pm.yolov8/test/images,  test/labels
+Số ảnh đúng: train 1235, valid 156, test 156.

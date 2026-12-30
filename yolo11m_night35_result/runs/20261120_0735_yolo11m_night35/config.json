@@ -1,0 +1,73 @@
+{
+  "data": {
+    "root": "/kaggle/input/datasets/vungocthien/data-vietnamvehicle/Vietnamese vehicle.v3-2023-02-01-5-31pm.yolov8",
+    "train_split": "train",
+    "val_split": "valid",
+    "test_split": "test",
+    "imgsz": 640,
+    "num_workers": 4,
+    "hsv_h": 0.015,
+    "hsv_s": 0.7,
+    "hsv_v": 0.4,
+    "flip_lr": 0.5,
+    "scale": 0.5,
+    "translate": 0.1,
+    "night_prob": 0.35,
+    "night_darkness": [
+      0.18,
+      0.3
+    ]
+  },
+  "model": {
+    "arch": "yolo11m.yaml",
+    "pretrained": "yolo11m.pt",
+    "freeze_backbone": false,
+    "backbone_layers": null,
+    "box": 7.5,
+    "cls": 0.5,
+    "dfl": 1.5
+  },
+  "training": {
+    "num_train_epochs": 100,
+    "batch_size_per_gpu": 16,
+    "backbone_lr": 0.0001,
+    "head_lr": 0.001,
+    "weight_decay": 0.0005,
+    "betas": [
+      0.937,
+      0.999
+    ],
+    "warmup_epochs": 3.0,
+    "final_lr_ratio": 0.01,
+    "max_grad_norm": 10.0,
+    "gradient_accumulation_steps": 1,
+    "ema_decay": 0.9999,
+    "use_amp": true,
+    "use_class_weights": false,
+    "seed": 0,
+    "max_steps_per_epoch": null
+  },
+  "eval": {
+    "conf": 0.001,
+    "iou": 0.7,
+    "max_det": 100,
+    "cm_conf": 0.25,
+    "cm_iou": 0.5,
+    "compare_baseline": false,
+    "baseline_class_map": {
+      "2": 0,
+      "3": 1,
+      "7": 2,
+      "5": 3
+    }
+  },
+  "callback": {
+    "monitor": "val_map",
+    "early_stopping_patience": 20,
+    "early_stopping_warmup_epochs": 10
+  },
+  "logging": {
+    "artifact_path": "/kaggle/working/runs",
+    "run_name": "yolo11m_night35"
+  }
+}

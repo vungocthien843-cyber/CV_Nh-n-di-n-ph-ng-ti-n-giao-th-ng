@@ -1,0 +1,20 @@
+# Python 3.10 trở lên. PyTorch bản CPU là đủ để chạy phần 1, 4, 5.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch
+torchvision
+ultralytics>=8.4
+lap
+torchmetrics
+pycocotools
+loguru
+numpy
+pandas
+matplotlib
+opencv-python
+scikit-learn
+scikit-image
+joblib
+streamlit
+altair
+imageio
+imageio-ffmpeg

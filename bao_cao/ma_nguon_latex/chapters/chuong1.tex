@@ -1,0 +1,743 @@
+% !TEX root = ../bao_cao.tex
+% =====================================================================
+%  CHƯƠNG 1. TỔNG QUAN VỀ BÀI TOÁN NHẬN DIỆN PHƯƠNG TIỆN GIAO THÔNG
+% =====================================================================
+\chapter{Tổng quan về bài toán \tenbaitoan}
+\label{chap:tongquan}
+
+% ---------------------------------------------------------------------
+\section{Tổng quan về học máy và học sâu}
+\label{sec:hocmay}
+
+\subsection{Học máy}
+
+Học máy (Machine Learning) là một nhánh của trí tuệ nhân tạo, nghiên cứu các
+phương pháp giúp máy tính tự cải thiện khả năng giải quyết một nhiệm vụ thông
+qua dữ liệu thay vì được lập trình tường minh từng quy tắc. Theo định nghĩa
+thường được trích dẫn của Mitchell, một chương trình được
+gọi là \textit{học} từ kinh nghiệm $E$ đối với lớp nhiệm vụ $T$ và độ đo hiệu
+năng $P$ nếu hiệu năng của nó trên $T$, đo bằng $P$, được cải thiện nhờ $E$.
+Trong đề tài này, $T$ là nhiệm vụ xác định vị trí và loại phương tiện trong
+ảnh giao thông, $E$ là tập ảnh đã được gán nhãn khung bao, còn $P$ là độ chính
+xác trung bình mAP (trình bày ở mục~\ref{sec:chiso}).
+
+Dựa trên dạng dữ liệu huấn luyện, học máy thường được chia thành ba nhóm
+chính. \textit{Học có giám sát} sử dụng các cặp dữ liệu (đầu vào, nhãn) để học
+một hàm ánh xạ $f: \mathcal{X} \rightarrow \mathcal{Y}$; các bài toán phân
+loại, hồi quy và phát hiện đối tượng đều thuộc nhóm này. \textit{Học không
+giám sát} chỉ có dữ liệu đầu vào và tìm cấu trúc ẩn trong dữ liệu như phân cụm
+hay giảm chiều. \textit{Học tăng cường} học chính sách hành động thông qua tín
+hiệu thưởng từ môi trường. Bài toán nhận diện phương tiện giao thông của nhóm
+là bài toán học có giám sát, vì mỗi ảnh huấn luyện đi kèm danh sách khung bao
+và nhãn lớp do con người gán.
+
+Về mặt hình thức, học có giám sát tìm tham số $\theta$ của mô hình
+$f_\theta$ sao cho hàm rủi ro thực nghiệm trên tập huấn luyện
+$\mathcal{D} = \{(\mathbf{x}_i, \mathbf{y}_i)\}_{i=1}^{N}$ là nhỏ nhất:
+\begin{equation}
+  \theta^{*} = \arg\min_{\theta} \frac{1}{N} \sum_{i=1}^{N}
+  \mathcal{L}\big(f_\theta(\mathbf{x}_i), \mathbf{y}_i\big)
+  + \lambda\, \Omega(\theta),
+  \label{eq:erm}
+\end{equation}
+trong đó $\mathcal{L}$ là hàm mất mát đo sai khác giữa dự đoán và nhãn thật,
+$\Omega(\theta)$ là thành phần điều chuẩn (ví dụ chuẩn $L_2$ của trọng số) và
+$\lambda$ là hệ số điều chuẩn. Mục tiêu thực sự của học máy không phải là
+khớp tốt dữ liệu huấn luyện mà là \textit{tổng quát hóa} tốt trên dữ liệu
+chưa từng thấy. Khi mô hình quá đơn giản, nó \textit{chưa khớp}
+(underfitting) và sai số lớn trên cả tập huấn luyện lẫn tập kiểm tra; khi mô
+hình quá phức tạp so với lượng dữ liệu, nó \textit{quá khớp} (overfitting),
+tức là sai số huấn luyện nhỏ nhưng sai số kiểm tra lớn. Vì vậy, dữ liệu thường
+được chia thành ba tập: tập huấn luyện để học tham số, tập kiểm định
+(validation) để chọn siêu tham số và thời điểm dừng, tập kiểm tra (test) để
+đánh giá khách quan mô hình cuối cùng.
+
+Các phương pháp học máy truyền thống như máy vectơ hỗ trợ hay rừng ngẫu nhiên
+hoạt động tốt trên dữ liệu dạng bảng, nhưng với dữ liệu ảnh chúng phụ thuộc
+nhiều vào đặc trưng được thiết kế thủ công như HOG~\cite{dalal2005} hay đặc
+trưng Haar. Các đặc trưng này khó bao quát được sự đa dạng về
+hình dạng, góc nhìn, ánh sáng và che khuất của đối tượng trong ảnh thực tế.
+Hạn chế đó là động lực chính cho sự ra đời của học sâu.
+
+\subsection{Học sâu và mạng nơ-ron nhân tạo}
+
+Học sâu (Deep Learning) là nhánh của học máy sử dụng mạng nơ-ron nhiều tầng để
+tự động học các biểu diễn của dữ liệu ở nhiều mức trừu tượng khác
+nhau. Đơn vị cơ bản của mạng là nơ-ron nhân tạo: nhận vectơ
+đầu vào $\mathbf{x}$, tính tổ hợp tuyến tính với trọng số $\mathbf{w}$ và độ
+lệch $b$, sau đó đưa qua hàm kích hoạt phi tuyến $\sigma(\cdot)$:
+\begin{equation}
+  a = \sigma\left(\mathbf{w}^{\top}\mathbf{x} + b\right).
+  \label{eq:neuron}
+\end{equation}
+Nhiều nơ-ron xếp thành một tầng, nhiều tầng nối tiếp nhau tạo thành mạng sâu.
+Nhờ các hàm kích hoạt phi tuyến, mạng có thể xấp xỉ những hàm rất phức tạp.
+Các hàm kích hoạt phổ biến gồm ReLU, $\sigma(z)=\max(0,z)$, và SiLU,
+$\sigma(z) = z \cdot \mathrm{sigmoid}(z)$; SiLU là hàm kích hoạt được dùng
+trong toàn bộ mô hình YOLOv8~\cite{jocher2023}.
+
+Tham số của mạng được học bằng thuật toán lan truyền ngược
+(backpropagation): đạo hàm của hàm mất mát theo từng
+trọng số được tính bằng quy tắc dây chuyền, đi ngược từ tầng ra về tầng vào,
+sau đó trọng số được cập nhật theo hướng ngược với gradient. Với thuật toán
+hạ gradient ngẫu nhiên (SGD), tại bước $t$ trọng số được cập nhật trên một lô
+dữ liệu nhỏ (mini-batch) $\mathcal{B}_t$:
+\begin{equation}
+  \theta_{t+1} = \theta_t - \eta_t\, \nabla_{\theta}
+  \frac{1}{|\mathcal{B}_t|}\sum_{i \in \mathcal{B}_t}
+  \mathcal{L}\big(f_{\theta_t}(\mathbf{x}_i), \mathbf{y}_i\big),
+  \label{eq:sgd}
+\end{equation}
+với $\eta_t$ là tốc độ học (learning rate). Các biến thể thích nghi như
+Adam và AdamW điều chỉnh bước cập nhật
+riêng cho từng tham số dựa trên ước lượng mô-men bậc một và bậc hai của
+gradient, giúp hội tụ nhanh và ổn định hơn; AdamW là bộ tối ưu nhóm sử dụng và
+được trình bày chi tiết ở mục~\ref{sec:quytrinh}.
+
+Sự bùng nổ của học sâu từ đầu những năm 2010 đến từ ba yếu tố: lượng dữ liệu
+gán nhãn lớn (như ImageNet), sức mạnh tính toán song song của GPU, và các cải
+tiến về kiến trúc cũng như kỹ thuật huấn luyện như chuẩn hóa theo lô (Batch
+Normalization) và kết nối tắt.
+
+\subsection{Mạng nơ-ron tích chập}
+
+Mạng nơ-ron tích chập (Convolutional Neural Network -- CNN) là kiến trúc học
+sâu được thiết kế cho dữ liệu dạng lưới như ảnh. Thay vì nối
+đầy đủ mọi điểm ảnh với mọi nơ-ron, CNN sử dụng các bộ lọc (kernel) kích thước
+nhỏ trượt trên ảnh. Hai tính chất \textit{kết nối cục bộ} và \textit{chia sẻ
+trọng số} giúp số tham số giảm mạnh và giúp mạng phát hiện cùng một mẫu (cạnh,
+góc, bánh xe\dots) ở bất kỳ vị trí nào trong ảnh. Với đầu vào $\mathbf{X}$ có
+$C$ kênh và bộ lọc $\mathbf{K}$ kích thước $k \times k$, giá trị bản đồ đặc
+trưng đầu ra tại vị trí $(i, j)$ là:
+\begin{equation}
+  Y(i,j) = \sum_{c=1}^{C} \sum_{u=0}^{k-1} \sum_{v=0}^{k-1}
+  K(c,u,v)\, X(c,\, s\,i+u,\, s\,j+v) + b,
+  \label{eq:conv}
+\end{equation}
+trong đó $s$ là bước trượt (stride). Bước trượt $s=2$ làm giảm một nửa kích
+thước không gian của bản đồ đặc trưng; YOLOv8 dùng chính cách này thay cho tầng
+gộp (pooling) để giảm độ phân giải.
+
+Một CNN điển hình gồm các thành phần sau (Hình~\ref{fig:cnn}):
+\begin{itemize}
+  \item Tầng tích chập: trích xuất đặc trưng cục bộ; các tầng đầu
+        học đặc trưng đơn giản (cạnh, màu), các tầng sâu học đặc trưng ngữ nghĩa
+        (bộ phận xe, cả chiếc xe).
+  \item Chuẩn hóa theo lô: chuẩn hóa đầu ra của mỗi kênh về trung bình
+        0, phương sai 1 trên từng lô, sau đó co giãn và dịch bằng hai tham số
+        học được, giúp huấn luyện ổn định với tốc độ học lớn hơn.
+  \item Hàm kích hoạt: tạo tính phi tuyến (ReLU, SiLU).
+  \item Tầng gộp hoặc tích chập bước 2: giảm kích thước không gian,
+        tăng trường tiếp nhận (receptive field) của các tầng sau.
+  \item Phần đầu ra: với bài toán phân loại là các tầng kết nối đầy
+        đủ và hàm softmax; với bài toán phát hiện đối tượng là các nhánh dự
+        đoán khung bao và lớp trên bản đồ đặc trưng.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[font=\small,
+      fm/.style={draw,minimum width=#1,minimum height=#1},
+      mui/.style={-{Stealth[length=2.2mm]},thick},
+      lb/.style={font=\footnotesize,align=center,above=2pt}]
+    \node[draw,fill=blue!8,minimum width=2cm,minimum height=2cm,align=center] (in) at (0,0) {Ảnh\\$640{\times}640$\\$\times 3$};
+    \foreach \d in {0,0.15,0.3} \node[fm=1.6cm,fill=black!8] at (4+\d,\d) {};
+    \foreach \d in {0,0.15,0.3} \node[fm=1.0cm,fill=black!16] at (7.4+\d,\d) {};
+    \foreach \d in {0,0.15,0.3} \node[fm=0.6cm,fill=black!26] at (10.1+\d,\d) {};
+    \node[draw,rounded corners=3pt,fill=green!8,align=center,text width=2.1cm] (out) at (13.4,0.15) {Đầu ra:\\lớp, khung bao};
+    \draw[mui] (1.05,0.15) -- node[lb]{Conv+BN\\+SiLU} (3.15,0.15);
+    \draw[mui] (5.15,0.15) -- node[lb]{Conv\\bước 2} (6.85,0.15);
+    \draw[mui] (8.25,0.15) -- node[lb]{Conv\\bước 2} (9.75,0.15);
+    \draw[mui] (10.75,0.15) -- (12.3,0.15);
+    \node[font=\footnotesize\itshape,align=center] at (4.15,-1.3) {đặc trưng mức thấp\\(cạnh, màu)};
+    \node[font=\footnotesize\itshape,align=center] at (7.55,-1.3) {bộ phận\\(bánh xe, đèn)};
+    \node[font=\footnotesize\itshape,align=center] at (10.25,-1.3) {đặc trưng\\ngữ nghĩa};
+  \end{tikzpicture}
+  \caption{Cấu trúc tổng quát của một mạng nơ-ron tích chập: kích thước không gian giảm dần, độ trừu tượng của đặc trưng tăng dần}
+  \label{fig:cnn}
+\end{figure}
+
+Lịch sử phát triển CNN gắn liền với một số kiến trúc tiêu biểu. LeNet-5
+(1998) là mạng tích chập đầu tiên được ứng dụng thành công trong nhận dạng chữ
+số viết tay. AlexNet (2012) chiến thắng cuộc thi ImageNet với
+khoảng cách lớn, sử dụng ReLU, Dropout và huấn luyện trên GPU, đánh dấu sự
+khởi đầu của kỷ nguyên học sâu trong thị giác máy tính.
+VGG (2015) cho thấy việc xếp chồng nhiều bộ lọc $3\times 3$ để tăng độ sâu giúp
+cải thiện độ chính xác. ResNet (2016) giới thiệu kết nối
+tắt (residual connection) $\mathbf{y} = F(\mathbf{x}) + \mathbf{x}$, cho phép
+huấn luyện mạng sâu hàng trăm tầng mà không bị suy giảm
+gradient. Ý tưởng kết nối tắt này tiếp tục được sử dụng trong
+các khối \texttt{Bottleneck} của YOLOv8 (mục~\ref{sec:kientruc}).
+
+\subsection{Học chuyển giao}
+
+Huấn luyện một CNN sâu từ đầu đòi hỏi hàng triệu ảnh gán nhãn và nhiều ngày
+tính toán trên GPU. Trong khi đó, dữ liệu của đề tài chỉ có khoảng 1.500 ảnh (mục~\ref{sec:dulieu}).
+\textit{Học chuyển giao} (transfer learning) giải quyết vấn đề này bằng cách
+tận dụng tri thức của một mô hình đã được huấn luyện trước trên tập dữ liệu
+lớn. Các nghiên cứu về học chuyển giao đã chỉ ra rằng các tầng đầu của
+CNN học được đặc trưng mang tính tổng quát (cạnh, kết cấu), có thể dùng lại cho
+nhiều nhiệm vụ khác nhau, trong khi các tầng cuối mang tính đặc thù cho nhiệm
+vụ gốc; khởi tạo từ trọng số đã huấn luyện rồi tinh chỉnh tiếp giúp mô hình
+tổng quát hóa tốt hơn so với khởi tạo ngẫu nhiên.
+
+Có hai cách áp dụng học chuyển giao phổ biến:
+\begin{itemize}
+  \item Trích xuất đặc trưng: giữ cố định (đóng băng) phần trích xuất
+        đặc trưng của mô hình gốc, chỉ huấn luyện phần đầu ra mới.
+  \item Tinh chỉnh (fine-tuning): khởi tạo toàn bộ mạng từ trọng số
+        gốc rồi tiếp tục huấn luyện tất cả các tầng trên dữ liệu mới, thường
+        với tốc độ học nhỏ cho các tầng đã huấn luyện sẵn để không phá vỡ
+        đặc trưng đã học.
+\end{itemize}
+Nhóm áp dụng cách thứ hai: các mô hình YOLOv8m và YOLO11m đã huấn luyện trên bộ dữ liệu
+COCO~\cite{lin2014coco} được tinh chỉnh trên dữ liệu giao thông Việt Nam, với
+tốc độ học của phần xương sống (backbone) nhỏ hơn mười lần so với phần đầu ra.
+Chi tiết được trình bày ở mục~\ref{sec:quytrinh}.
+
+% ---------------------------------------------------------------------
+\section{Bài toán phát hiện đối tượng}
+\label{sec:phathien}
+
+\subsection{Các bài toán cơ bản của thị giác máy tính}
+
+Thị giác máy tính nghiên cứu cách giúp máy tính ``hiểu'' nội dung của ảnh và
+video. Theo mức độ chi tiết của thông tin cần trích xuất, có thể phân biệt
+các bài toán cơ bản sau (Hình~\ref{fig:baitoancv}):
+\begin{itemize}
+  \item Phân loại ảnh (image classification): gán cho cả bức ảnh một
+        nhãn, ví dụ ``xe tải''. Bài toán không cho biết đối tượng nằm ở
+        đâu và có bao nhiêu đối tượng.
+  \item Phát hiện đối tượng (object detection): xác định \textit{tất
+        cả} các đối tượng trong ảnh, mỗi đối tượng được mô tả bằng một khung
+        bao hình chữ nhật, một nhãn lớp và một độ tin cậy.
+  \item Phân đoạn ảnh (segmentation): gán nhãn cho từng điểm ảnh.
+        Phân đoạn ngữ nghĩa không phân biệt các đối tượng cùng lớp, còn phân
+        đoạn thực thể tách riêng từng đối tượng.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}[t]{0.29\textwidth}
+    \centering
+    \includegraphics[height=4.4cm]{ch1_cv_classification.jpg}\\[2pt]
+    {\small (a) Phân loại ảnh}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.29\textwidth}
+    \centering
+    \includegraphics[height=4.4cm]{ch1_cv_detection.jpg}\\[2pt]
+    {\small (b) Phát hiện đối tượng}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.39\textwidth}
+    \centering
+    \includegraphics[height=4.4cm]{ch1_cv_segmentation.jpg}\\[2pt]
+    {\small (c) Phân đoạn ảnh}
+  \end{minipage}
+  \caption{So sánh ba bài toán cơ bản của thị giác máy tính: (a) ảnh chỉ chứa một phương tiện, được gán một nhãn lớp cho cả ảnh (ảnh cắt từ tập test của bộ dữ liệu Vietnamese vehicle); (b) khung bao, nhãn lớp và độ tin cậy cho từng phương tiện (kết quả dự đoán của mô hình YOLOv8m-VN trên ảnh thuộc tập test của bộ dữ liệu Vietnamese vehicle~\cite{roboflow2023}); (c) mặt nạ phân đoạn vùng polyp trong ảnh nội soi đại tràng (ảnh và mặt nạ từ bộ dữ liệu CVC-ClinicDB~\cite{bernal2015})}
+  \label{fig:baitoancv}
+\end{figure}
+
+Bài toán nhận diện phương tiện giao thông của nhóm là bài toán phát
+hiện đối tượng: một ảnh giao thông thường chứa nhiều phương tiện thuộc các
+loại khác nhau, và ứng dụng thực tế như đếm xe hay đo mật độ cần biết số lượng
+và vị trí của từng phương tiện chứ không chỉ cần một nhãn cho cả ảnh.
+
+Phát hiện đối tượng khó hơn phân loại ảnh vì mô hình phải đồng thời giải quyết
+hai nhiệm vụ: \textit{định vị} (hồi quy tọa độ khung bao) và \textit{phân loại}
+(xác định lớp của đối tượng trong khung). Số lượng đối tượng trong mỗi ảnh
+thay đổi, kích thước đối tượng có thể chênh nhau hàng chục lần, và các đối
+tượng có thể che khuất nhau.
+
+\subsection{Những thách thức chung của bài toán phát hiện đối tượng}
+
+So với phân loại ảnh, phát hiện đối tượng phải đối mặt với nhiều khó khăn
+hơn:
+\begin{itemize}
+  \item Biến thiên kích thước: cùng một loại đối tượng có thể chiếm
+        vài chục điểm ảnh khi ở xa hoặc gần hết khung hình khi ở gần camera. Mô
+        hình phải nhận ra đối tượng ở mọi tỉ lệ, đây là lý do các bộ phát hiện
+        hiện đại dự đoán trên nhiều bản đồ đặc trưng có độ phân giải khác nhau.
+  \item Đối tượng nhỏ: đối tượng nhỏ chỉ để lại rất ít điểm trên các
+        bản đồ đặc trưng sâu sau nhiều lần giảm độ phân giải, nên thông tin dễ
+        bị mất. Theo quy ước của COCO~\cite{lin2014coco}, đối tượng nhỏ là đối
+        tượng có diện tích nhỏ hơn $32 \times 32$ điểm ảnh; đây thường là nhóm
+        có độ chính xác thấp nhất.
+  \item Che khuất và đối tượng dày đặc: khi nhiều đối tượng chồng lên
+        nhau, mô hình vừa khó xác định đường biên của từng đối tượng, vừa dễ
+        gộp nhầm hai đối tượng thành một ở bước hậu xử lý.
+  \item Mất cân bằng giữa đối tượng và nền: trong một ảnh, số vị trí
+        chứa đối tượng ít hơn rất nhiều so với số vị trí nền. Nếu không xử lý,
+        hàm mất mát bị chi phối bởi các mẫu nền dễ, làm mô hình học
+        kém.
+  \item Biến thiên trong cùng lớp và giống nhau giữa các lớp: các đối
+        tượng cùng lớp có thể khác nhau nhiều về hình dạng, màu sắc; ngược lại,
+        đối tượng khác lớp có thể trông giống nhau (ví dụ xe tải nhỏ và ô tô
+        bán tải).
+  \item Điều kiện chụp: ánh sáng, thời tiết, góc nhìn, độ mờ do
+        chuyển động làm thay đổi đáng kể ngoại hình đối tượng.
+  \item Yêu cầu thời gian thực: nhiều ứng dụng như giám sát giao
+        thông, xe tự hành cần xử lý hàng chục khung hình mỗi giây, buộc phải
+        đánh đổi giữa độ chính xác và tốc độ.
+\end{itemize}
+Các thách thức này đều xuất hiện rõ trong bài toán nhận diện phương tiện giao
+thông tại Việt Nam (mục~\ref{sec:baitoan}), và mỗi thế hệ bộ phát hiện được
+trình bày dưới đây đều nhằm giải quyết một hoặc vài thách thức trong số đó.
+
+\subsection{Lịch sử phát triển của các phương pháp phát hiện đối tượng}
+\label{sec:lichsu}
+
+Lịch sử phát hiện đối tượng
+có thể chia thành hai giai đoạn: giai đoạn phương pháp truyền thống (trước
+năm 2014) và giai đoạn học sâu (từ năm 2014).
+
+Trong giai đoạn truyền thống, bộ phát hiện Viola--Jones dùng
+đặc trưng Haar và bộ phân loại tăng cường theo tầng (cascade) để phát hiện
+khuôn mặt theo thời gian thực. Dalal và Triggs~\cite{dalal2005} đề xuất đặc
+trưng biểu đồ hướng gradient (HOG) kết hợp máy vectơ hỗ trợ cho bài toán phát
+hiện người đi bộ. Các phương pháp này đều dựa trên đặc trưng thiết kế thủ công
+và cửa sổ trượt (sliding window), nên kém bền vững khi điều kiện ánh sáng, góc
+nhìn và mức độ che khuất thay đổi.
+
+Từ năm 2014, các bộ phát hiện dựa trên CNN dần thay thế hoàn toàn phương pháp
+truyền thống. Chúng được chia thành hai họ: phương pháp \textit{hai giai
+đoạn} và phương pháp \textit{một giai đoạn} (Hình~\ref{fig:haigiaidoan}).
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[font=\small,
+      b/.style={draw,rounded corners=3pt,fill=black!5,align=center,minimum height=1cm,text width=2.3cm},
+      mui/.style={-{Stealth[length=2.2mm]},thick}]
+    \node[font=\bfseries,anchor=west] at (-1.4,1.1) {(a) Hai giai đoạn (R-CNN, Faster R-CNN)};
+    \node[b,fill=blue!8] (a0) at (0,0) {Ảnh};
+    \node[b] (a1) at (3,0) {CNN trích\\đặc trưng};
+    \node[b,fill=orange!12] (a2) at (6,0) {Đề xuất vùng\\(RPN)};
+    \node[b] (a3) at (9,0) {Cắt đặc trưng\\từng vùng};
+    \node[b,fill=green!10] (a4) at (12,0) {Phân loại +\\tinh chỉnh khung};
+    \draw[mui] (a0)--(a1); \draw[mui] (a1)--(a2); \draw[mui] (a2)--(a3); \draw[mui] (a3)--(a4);
+    \node[font=\bfseries,anchor=west] at (-1.4,-1.5) {(b) Một giai đoạn (SSD, YOLO)};
+    \node[b,fill=blue!8] (b0) at (0,-2.6) {Ảnh};
+    \node[b] (b1) at (3,-2.6) {CNN trích\\đặc trưng};
+    \node[b,fill=green!10,text width=5.3cm] (b2) at (7.5,-2.6) {Dự đoán trực tiếp lớp + khung\\trên toàn bộ bản đồ đặc trưng};
+    \node[b] (b3) at (12,-2.6) {Hậu xử lý\\NMS};
+    \draw[mui] (b0)--(b1); \draw[mui] (b1)--(b2); \draw[mui] (b2)--(b3);
+  \end{tikzpicture}
+  \caption{So sánh luồng xử lý của bộ phát hiện hai giai đoạn và một giai đoạn}
+  \label{fig:haigiaidoan}
+\end{figure}
+
+\subsection{Phương pháp hai giai đoạn}
+
+Họ phương pháp hai giai đoạn trước hết sinh ra các \textit{vùng đề xuất}
+(region proposals) có khả năng chứa đối tượng, sau đó phân loại và tinh chỉnh
+từng vùng.
+
+R-CNN là công trình mở đầu: dùng thuật toán
+Selective Search sinh khoảng 2.000 vùng đề xuất, mỗi vùng được co về kích
+thước cố định và đưa qua CNN để trích đặc trưng, sau đó phân loại bằng máy
+vectơ hỗ trợ. R-CNN nâng mAP trên bộ PASCAL VOC lên đáng kể so với các phương
+pháp truyền thống, nhưng rất chậm vì phải chạy CNN riêng cho từng vùng.
+SPP-Net và Fast R-CNN
+khắc phục điều này bằng cách chạy CNN một lần trên toàn ảnh rồi cắt đặc trưng
+của từng vùng trên bản đồ đặc trưng chung. Fast R-CNN còn huấn luyện đồng thời
+bộ phân loại và bộ hồi quy khung bao bằng một hàm mất mát đa nhiệm.
+
+Faster R-CNN thay Selective Search bằng mạng đề xuất
+vùng (Region Proposal Network -- RPN) dùng chung đặc trưng với mạng phát hiện,
+giúp toàn bộ hệ thống được huấn luyện đầu cuối. Faster R-CNN cũng phổ biến khái
+niệm \textit{hộp neo} (anchor box): tại mỗi vị trí trên bản đồ đặc trưng đặt
+sẵn nhiều hộp với tỉ lệ và kích thước khác nhau, mạng chỉ cần dự đoán độ lệch
+so với hộp neo. Về sau, mạng kim tự tháp đặc trưng
+(FPN)~\cite{lin2017fpn} bổ sung đường truyền từ trên xuống và kết nối ngang
+để kết hợp đặc trưng ngữ nghĩa ở tầng sâu với đặc trưng chi tiết ở tầng nông,
+cải thiện rõ rệt khả năng phát hiện đối tượng nhỏ. FPN sau này trở thành thành
+phần tiêu chuẩn của hầu hết bộ phát hiện, kể cả YOLOv8.
+
+Ưu điểm của phương pháp hai giai đoạn là độ chính xác cao, đặc biệt với đối
+tượng nhỏ. Nhược điểm là tốc độ chậm (Faster R-CNN đạt khoảng 5 khung hình
+mỗi giây trên GPU ở thời điểm công bố), khó đáp ứng yêu cầu xử
+lý thời gian thực của camera giao thông.
+
+\subsection{Phương pháp một giai đoạn}
+
+Phương pháp một giai đoạn bỏ bước đề xuất vùng, dự đoán trực tiếp lớp và
+khung bao tại mọi vị trí của bản đồ đặc trưng chỉ trong một lần lan truyền
+xuôi, nên nhanh hơn nhiều.
+
+YOLO (You Only Look Once)~\cite{redmon2016} chia ảnh thành lưới
+$S \times S$ ô; ô chứa tâm của một đối tượng chịu trách nhiệm dự đoán đối
+tượng đó (Hình~\ref{fig:yololuoi}). Mỗi ô dự đoán $B$ khung bao kèm độ tin cậy
+và xác suất của $C$ lớp. YOLO phiên bản đầu đạt 45 khung hình mỗi giây, nhanh
+hơn nhiều so với Faster R-CNN, nhưng độ chính xác định vị thấp hơn và gặp khó
+với các đối tượng nhỏ đứng gần nhau, do mỗi ô chỉ dự đoán được một số ít đối
+tượng~\cite{redmon2016}. Đây chính là tình huống thường gặp với xe máy trong
+giao thông Việt Nam.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[font=\small,x=6.2cm,y=6.2cm]
+    \node[anchor=south west,inner sep=0] at (0,0) {\includegraphics[width=6.2cm]{ch1_yolo_grid_base.jpg}};
+    \foreach \i in {1,...,6} {
+      \draw[white,line width=0.6pt,opacity=0.9] (\i/7,0) -- (\i/7,1);
+      \draw[white,line width=0.6pt,opacity=0.9] (0,\i/7) -- (1,\i/7);
+    }
+    \draw[thick] (0,0) rectangle (1,1);
+    % ô chứa tâm ô tô
+    \fill[yellow,opacity=0.22] (1/7,2/7) rectangle (2/7,3/7);
+    \draw[yellow,very thick] (1/7,2/7) rectangle (2/7,3/7);
+    % khung bao ô tô
+    \draw[orange,very thick] (0.1277,0.2055) rectangle (0.2613,0.4335);
+    \fill[red] (0.1945,0.3195) circle (2.2pt);
+    \node[font=\footnotesize,align=right,anchor=east] (o) at (-0.06,0.62) {Ô chứa tâm đối tượng\\(ô chịu trách nhiệm\\dự đoán)};
+    \draw[-{Stealth},thick] (o.east) -- (1/7,0.40);
+    \node[font=\footnotesize,align=right,anchor=east] (k) at (-0.06,0.16) {Khung bao dự đoán\\$(x, y, w, h)$ + độ tin cậy\\+ xác suất lớp};
+    \draw[-{Stealth},thick] (k.east) -- (0.1277,0.23);
+    \node[below] at (0.5,-0.01) {Lưới $S \times S$ ($S=7$)};
+  \end{tikzpicture}
+  \caption{Ý tưởng chia lưới của YOLO phiên bản đầu tiên~\cite{redmon2016}, minh họa trên một ảnh của bộ dữ liệu Vietnamese vehicle: ô tô có tâm (chấm đỏ) rơi vào ô màu vàng nên ô này chịu trách nhiệm dự đoán khung bao của nó}
+  \label{fig:yololuoi}
+\end{figure}
+
+SSD dự đoán trên nhiều bản đồ đặc trưng có độ phân
+giải khác nhau với các hộp neo mặc định, cải thiện khả năng phát hiện đối
+tượng ở nhiều kích thước. RetinaNet chỉ ra rằng
+nguyên nhân chính khiến bộ phát hiện một giai đoạn kém chính xác hơn hai giai
+đoạn là sự mất cân bằng cực lớn giữa vài chục đối tượng và hàng chục nghìn vị
+trí nền. Tác giả đề xuất \textit{focal loss}, giảm trọng số của các mẫu nền dễ
+phân loại:
+\begin{equation}
+  \mathrm{FL}(p_t) = -\alpha_t\,(1-p_t)^{\gamma} \log(p_t),
+  \label{eq:focal}
+\end{equation}
+với $p_t$ là xác suất mô hình gán cho lớp đúng và $\gamma \geq 0$ điều chỉnh
+mức giảm trọng số. Ý tưởng tập trung vào mẫu khó này được kế thừa trong hàm
+mất mát DFL của YOLOv8 (mục~\ref{sec:hammatmat}).
+
+Một hướng phát triển quan trọng khác là bộ phát hiện không dùng hộp
+neo (anchor-free). FCOS dự đoán trực tiếp khoảng cách từ mỗi
+điểm trên bản đồ đặc trưng tới bốn cạnh của khung bao, loại bỏ các siêu tham
+số về kích thước và tỉ lệ hộp neo vốn phải tinh chỉnh cho từng bộ dữ liệu.
+TOOD~\cite{feng2021} đề xuất cơ chế gán nhãn căn chỉnh theo nhiệm vụ
+(task-aligned assignment), chọn mẫu dương dựa trên cả điểm phân loại lẫn chất
+lượng định vị. Cả hai ý tưởng đều được YOLOv8 áp dụng.
+
+\subsection{Sự phát triển của họ mô hình YOLO}
+
+Từ năm 2016 đến nay, YOLO đã trải qua nhiều phiên bản do các nhóm tác giả
+khác nhau phát triển. Các phiên bản đầu (YOLOv1 đến YOLOv4) đặt nền móng cho
+kiến trúc một giai đoạn và được trình bày ngay sau đây. Bảng~\ref{tab:yolo}
+tóm tắt giai đoạn gần đây từ YOLOv5 đến YOLO11, gồm cả hai phiên bản được dùng
+trong đề tài là YOLOv8 và YOLO11. Để so sánh trên cùng một mốc, cột cuối ghi số
+tham số và mAP50-95 trên tập valid của COCO (ảnh $640\times640$) của bản cỡ
+trung bình (m) theo số liệu công bố trong tài liệu của Ultralytics~\cite{jocher2024}.
+
+\begin{table}[H]
+  \centering
+  \caption{Các phiên bản YOLO từ YOLOv5 đến YOLO11 (hai dòng in đậm là hai phiên bản dùng trong đề tài)}
+  \label{tab:yolo}
+  \setstretch{1.1}
+  \small
+  \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.2cm}|>{\centering\arraybackslash}p{1.0cm}|>{\raggedright\arraybackslash}p{2.3cm}|>{\raggedright\arraybackslash}X|>{\centering\arraybackslash}p{2.4cm}|}
+    \hline
+    \textbf{Phiên bản} & \textbf{Năm} & \textbf{Nhóm phát triển} & \textbf{Cải tiến chính} & \textbf{Bản m: tham số / mAP50-95} \\ \hline
+    YOLOv5~\cite{terven2023} & 2020 & Ultralytics & Cài đặt hoàn toàn trên PyTorch, khối C3, dùng hộp neo; nhiều kích cỡ n/s/m/l/x, dễ huấn luyện và triển khai & 21,2 triệu / 45,4 \\ \hline
+    YOLOv6 & 2022 & Meituan & Xương sống EfficientRep tái tham số hóa, đầu ra tách nhánh không dùng hộp neo, tối ưu cho triển khai công nghiệp & 34,9 triệu / 50,0$^{*}$ \\ \hline
+    YOLOv7 & 2022 & Wang, Bochkovskiy, Liao & Khối E-ELAN, tái tham số hóa mô hình, ``bag-of-freebies'' khi huấn luyện & 36,9 triệu / 51,4$^{**}$ \\ \hline
+    \textbf{YOLOv8}~\cite{jocher2023} & \textbf{2023} & \textbf{Ultralytics} & \textbf{Khối C2f, đầu ra tách nhánh không dùng hộp neo, gán nhãn căn chỉnh theo nhiệm vụ, hàm mất mát DFL + CIoU} & \textbf{25,9 triệu / 50,2} \\ \hline
+    YOLOv9 & 2024 & Wang, Yeh, Liao & Thông tin gradient khả lập trình (PGI) và mạng GELAN giúp giữ thông tin qua các tầng sâu & 20,1 triệu / 51,4 \\ \hline
+    YOLOv10 & 2024 & Đại học Thanh Hoa & Gán nhãn kép nhất quán, bỏ được bước NMS khi suy luận; thiết kế gọn nhẹ theo hiệu quả & 15,4 triệu / 51,1 \\ \hline
+    \textbf{YOLO11}~\cite{jocher2024} & \textbf{2024} & \textbf{Ultralytics} & \textbf{Khối C3k2, khối chú ý C2PSA, nhánh phân loại dùng tích chập tách kênh; giữ khung tổng thể của YOLOv8} & \textbf{20,1 triệu / 51,5} \\ \hline
+  \end{tabularx}
+  \par\smallskip
+  {\footnotesize $^{*}$ YOLOv6 phiên bản 3.0. \quad $^{**}$ YOLOv7 không có bản m; số liệu của bản chuẩn.}
+\end{table}
+
+YOLOv1~\cite{redmon2016} biến bài toán phát hiện thành một bài toán
+hồi quy duy nhất: với lưới $7 \times 7$, mỗi ô dự đoán 2 khung bao và 20 xác
+suất lớp (bộ PASCAL VOC), toàn bộ được huấn luyện bằng một hàm mất mát tổng
+bình phương sai số gồm các thành phần tọa độ, độ tin cậy và lớp. Hạn chế chính
+là mỗi ô chỉ dự đoán được một lớp và số khung ít, nên kém với nhóm đối tượng
+nhỏ đứng gần nhau.
+
+YOLOv2 bổ sung chuẩn hóa theo lô cho mọi tầng tích
+chập, huấn luyện bộ phân loại ở độ phân giải cao, sử dụng hộp neo với kích
+thước được chọn bằng phân cụm k-means trên khung bao của tập huấn luyện, và
+huấn luyện đa tỉ lệ (thay đổi kích thước ảnh đầu vào sau mỗi vài lô) để mô
+hình bền vững với nhiều độ phân giải.
+
+YOLOv3 dùng xương sống Darknet-53 với các kết nối
+tắt theo kiểu ResNet và dự đoán ở ba tỉ lệ khác nhau theo tinh thần của FPN,
+cải thiện rõ khả năng phát hiện đối tượng nhỏ. Phân loại được chuyển từ
+softmax sang các bộ phân loại logistic độc lập, cho phép một đối tượng mang
+nhiều nhãn.
+
+YOLOv4 hệ thống hóa thiết kế bộ phát hiện
+thành ba phần xương sống -- cổ -- đầu và tổng hợp nhiều kỹ thuật: xương sống
+CSPDarknet53 dựa trên CSPNet, khối SPP và
+cổ PAN~\cite{liu2018panet}; các kỹ thuật huấn luyện không làm tăng chi phí suy
+luận (``bag of freebies'') như tăng cường dữ liệu mosaic và hàm mất mát
+CIoU~\cite{zheng2020}.
+
+YOLOv5 do công ty Ultralytics phát hành năm 2020, không đi kèm bài báo
+khoa học nhưng được sử dụng rộng rãi nhờ cài đặt hoàn toàn trên PyTorch, dễ
+huấn luyện, dễ xuất sang nhiều định dạng triển khai và cung cấp nhiều kích cỡ
+mô hình từ n (nano) đến x (extra large)~\cite{terven2023}.
+
+YOLOv6 do Meituan phát triển năm 2022, hướng tới triển
+khai công nghiệp: xương sống EfficientRep dùng các khối tái tham số hóa (nhiều
+nhánh khi huấn luyện, gộp thành một nhánh khi suy luận) và đầu ra tách nhánh
+không dùng hộp neo.
+
+YOLOv7 đề xuất khối E-ELAN mở rộng khả năng học
+của mạng mà không phá vỡ đường truyền gradient, kỹ thuật tái tham số hóa mô
+hình và chiến lược gán nhãn mới, đạt độ chính xác cao trong nhóm bộ phát hiện
+thời gian thực ở thời điểm công bố.
+
+YOLOv8~\cite{jocher2023} cũng do Ultralytics phát hành (tháng 1 năm
+2023), kế thừa YOLOv5 nhưng thay khối C3 bằng C2f, chuyển sang đầu ra tách
+nhánh không dùng hộp neo, dùng bộ gán nhãn căn chỉnh theo nhiệm
+vụ~\cite{feng2021} và hàm mất mát DFL~\cite{li2020gfl} kết hợp CIoU. Ngoài
+phát hiện đối tượng, YOLOv8 còn hỗ trợ phân đoạn thực thể, ước lượng tư thế
+và phân loại ảnh trong cùng một thư viện.
+
+YOLOv9 (2024) tập trung vào vấn đề mất thông tin khi dữ
+liệu đi qua nhiều tầng: cơ chế thông tin gradient khả lập trình (PGI) bổ sung
+một nhánh phụ khi huấn luyện để gradient đáng tin cậy hơn, kết hợp kiến trúc
+GELAN sử dụng tham số hiệu quả hơn. YOLOv10 (2024) dùng
+chiến lược gán nhãn kép nhất quán: một đầu ra gán một-nhiều để học, một đầu ra
+gán một-một để suy luận, nhờ đó bỏ được bước NMS.
+
+YOLO11~\cite{jocher2024} được Ultralytics phát hành tháng 9 năm 2024, kế thừa
+trực tiếp YOLOv8: giữ nguyên khung xương sống -- cổ -- đầu dự đoán, hàm mất mát
+và cách gán nhãn, nhưng thay C2f bằng khối C3k2, thêm khối chú ý C2PSA và dùng
+tích chập tách kênh ở nhánh phân loại. Theo công bố, bản YOLO11m có ít hơn
+khoảng 22\% tham số so với YOLOv8m nhưng mAP50-95 trên COCO cao hơn.
+
+Có thể thấy xu hướng chung qua các phiên bản là: (1) xương sống ngày càng hiệu
+quả nhờ các khối dạng CSP; (2) kết hợp đặc trưng đa tỉ lệ
+bằng FPN và PAN~\cite{lin2017fpn,liu2018panet}; (3) chuyển từ thiết kế dùng hộp
+neo sang không dùng hộp neo; và (4) chú trọng các kỹ thuật huấn luyện như tăng
+cường dữ liệu và hàm mất mát định vị dựa trên IoU~\cite{zheng2020}. YOLOv8 là
+phiên bản tổng hợp các xu hướng trên trong một thư viện mã nguồn mở, có tài
+liệu đầy đủ và hỗ trợ học chuyển giao thuận tiện; YOLO11 là bản kế thừa cùng
+thư viện với kiến trúc gọn hơn. Vì hai phiên bản dùng chung hàm mất mát và quy
+trình huấn luyện, đề tài chọn YOLOv8m và YOLO11m để so sánh trong cùng điều
+kiện. Kiến trúc của hai mô hình được trình bày chi tiết ở
+Chương~\ref{chap:phuongphap}.
+
+\subsection{Các bộ dữ liệu chuẩn}
+
+Sự phát triển của các bộ phát hiện đối tượng gắn liền với các bộ dữ liệu
+chuẩn dùng để huấn luyện và so sánh:
+\begin{itemize}
+  \item PASCAL VOC: 20 lớp đối tượng, khoảng
+        11.000 ảnh; đánh giá bằng mAP tại ngưỡng IoU 0{,}5.
+  \item MS COCO~\cite{lin2014coco}: 80 lớp, hơn 200.000 ảnh có gán
+        nhãn, nhiều đối tượng nhỏ và cảnh phức tạp. COCO đưa ra chỉ số
+        mAP@[0{,}5:0{,}95], lấy trung bình trên 10 ngưỡng IoU, đòi hỏi khung bao
+        phải khít hơn. Trọng số huấn luyện sẵn của YOLOv8 được học trên COCO.
+        Trong 80 lớp của COCO có 4 lớp phương tiện tương ứng với đề tài: car,
+        motorcycle, truck và bus.
+\end{itemize}
+Các bộ dữ liệu trên phần lớn được thu thập ở châu Âu và Bắc Mỹ,
+nơi ô tô chiếm ưu thế. Phân bố phương tiện, góc đặt camera và mật độ xe máy
+của chúng khác xa giao thông Việt Nam. Sự khác biệt về miền dữ liệu (domain
+shift) này là lý do mô hình huấn luyện sẵn trên COCO cần được tinh chỉnh trên
+dữ liệu trong nước.
+
+% ---------------------------------------------------------------------
+\section{Bài toán nhận diện phương tiện giao thông tại Việt Nam}
+\label{sec:baitoan}
+
+\subsection{Bối cảnh và đặc thù giao thông Việt Nam}
+
+Giao thông đô thị Việt Nam có đặc điểm khác biệt rõ so với các nước phát
+triển: xe máy là phương tiện chủ yếu, lưu thông hỗn hợp cùng ô tô con, xe
+tải và xe buýt trên cùng làn đường, mật độ cao và thường không theo làn rõ
+ràng. Camera giám sát thường đặt trên cao, nhìn chéo xuống lòng đường, nên
+cùng một khung hình chứa cả phương tiện ở rất gần và rất xa. Những đặc thù chính
+ảnh hưởng tới bài toán gồm (số liệu cụ thể của bộ dữ liệu được phân tích ở
+mục~\ref{sec:dulieu}):
+\begin{itemize}
+  \item Mật độ phương tiện cao: mỗi khung hình có thể chứa hàng chục
+        phương tiện, nhiều xe đứng sát nhau.
+  \item Đối tượng nhỏ: xe máy ở xa camera chỉ chiếm vài chục điểm
+        ảnh, nhiều xe nhỏ hơn $32 \times 32$ điểm ảnh (định nghĩa ``đối tượng
+        nhỏ'' theo COCO).
+  \item Che khuất: xe máy đi sát nhau, bị ô tô hoặc xe tải che một
+        phần, làm khung bao khó xác định chính xác.
+  \item Đa dạng hình dạng trong cùng một lớp: lớp xe tải gồm cả xe
+        tải nhỏ, xe tải thùng và xe container; lớp xe buýt gồm xe buýt thành
+        phố và xe khách.
+  \item Điều kiện ánh sáng thay đổi: ánh nắng gắt, bóng cây, trời
+        mưa và đặc biệt là ban đêm khi hình dạng xe gần như chỉ còn thấy qua
+        đèn pha và đèn hậu.
+\end{itemize}
+
+\subsection{Ứng dụng thực tế}
+
+Hệ thống nhận diện phương tiện tự động là thành phần nền tảng của nhiều ứng
+dụng trong giao thông thông minh:
+\begin{itemize}
+  \item Đếm và phân loại lưu lượng: thống kê số lượng từng loại
+        phương tiện qua một nút giao theo thời gian, phục vụ quy hoạch và điều
+        chỉnh chu kỳ đèn tín hiệu.
+  \item Giám sát ùn tắc: ước lượng mật độ phương tiện trên từng đoạn
+        đường để cảnh báo ùn tắc sớm.
+  \item Hỗ trợ xử lý vi phạm: phát hiện xe tải, xe khách đi vào làn
+        hoặc khung giờ cấm, là bước đầu của các hệ thống nhận dạng biển số.
+  \item Hỗ trợ lái xe: phát hiện phương tiện xung quanh xe để cảnh
+        báo va chạm~\cite{vu2022}.
+\end{itemize}
+Các ứng dụng này đòi hỏi mô hình vừa đủ chính xác, vừa đủ nhanh để xử lý luồng
+video theo thời gian thực trên phần cứng có giới hạn, do đó các mô hình một
+giai đoạn cỡ nhỏ và vừa như họ YOLO là lựa chọn phù hợp.
+
+\subsection{Những thách thức của bài toán}
+
+Bên cạnh các đặc thù đã nêu, bài toán còn có một số thách thức về mặt kỹ thuật:
+
+Thứ nhất, phát hiện xe máy. Xe máy khó phát hiện hơn ô tô vì kích thước nhỏ, hình dạng thay đổi nhiều
+theo góc nhìn, người lái và hàng hóa làm thay đổi đường bao, và xe máy thường
+di chuyển thành cụm che khuất lẫn nhau. Các bộ dữ liệu phổ biến lại có rất ít
+mẫu xe máy so với ô tô.
+
+Thứ hai, mất cân bằng dữ liệu. Số lượng mẫu của các lớp chênh lệch
+lớn: trên đường phố, xe máy và ô tô xuất hiện nhiều hơn hẳn xe buýt
+(mục~\ref{sec:dulieu}). Mô hình dễ thiên về lớp nhiều mẫu và kết quả trên
+lớp ít mẫu dao động mạnh.
+
+Thứ ba, điều kiện thiếu sáng. Ảnh ban đêm có độ tương phản thấp,
+nhiễu cảm biến cao và bị lóa bởi đèn xe, nên các bộ phát hiện huấn luyện trên
+ảnh ban ngày thường giảm độ chính xác đáng kể trong điều kiện này. Thu thập và gán nhãn ảnh đêm tốn kém hơn nhiều so với ảnh ngày, nên
+một hướng tiếp cận là chuyển đổi ảnh ngày sang ảnh đêm để làm giàu dữ liệu
+huấn luyện~\cite{arruda2019}.
+
+Thứ tư, khác biệt miền dữ liệu. Mô hình huấn luyện trên COCO chưa từng
+thấy nhiều cảnh giao thông có góc nhìn từ trên cao với mật độ xe máy dày đặc
+như ở Việt Nam. Lớp motorcycle của COCO chủ yếu là mô tô chụp ở cự ly gần, khác
+với xe máy nhỏ, đông, có người ngồi, nhìn từ camera đặt trên cao. Vì vậy mô hình
+huấn luyện sẵn cần được tinh chỉnh trên dữ liệu giao thông Việt Nam trước khi sử
+dụng.
+
+\subsection{Phát biểu bài toán}
+
+Dựa trên phân tích trên, bài toán của nhóm được phát biểu như sau:
+\begin{itemize}
+  \item Loại bài toán: phát hiện đối tượng đa lớp (học có giám sát).
+  \item Đơn vị mẫu: một ảnh tĩnh chụp cảnh giao thông từ camera.
+  \item Đầu vào: ảnh màu RGB $\mathbf{I} \in [0, 255]^{H \times W \times 3}$,
+        được đưa về kích thước $640 \times 640$ trước khi vào mô hình.
+  \item Đầu ra: tập hợp $\hat{\mathcal{Y}} = \{(\hat{\mathbf{b}}_k,
+        \hat{c}_k, \hat{s}_k)\}_{k=1}^{\hat{K}}$ gồm $\hat{K}$ phương tiện được
+        phát hiện, với $\hat{K}$ thay đổi theo từng ảnh. Mỗi phương tiện gồm:
+        khung bao $\hat{\mathbf{b}}_k = (x, y, w, h)$ (tọa độ tâm, chiều rộng,
+        chiều cao), nhãn lớp $\hat{c}_k \in \{\text{car}, \text{motorcycle},
+        \text{truck}, \text{bus}\}$ và độ tin cậy $\hat{s}_k \in [0, 1]$.
+  \item Nhãn huấn luyện: với mỗi ảnh, tập
+        $\mathcal{Y} = \{(\mathbf{b}_j, c_j)\}_{j=1}^{K}$ các khung bao và lớp
+        do con người gán.
+\end{itemize}
+
+Bốn lớp phương tiện được định nghĩa ở Bảng~\ref{tab:lop} (mục~\ref{sec:dulieu}).
+
+\subsection{Mục tiêu}
+
+Mục tiêu thực tế của đề tài được chuyển thành mục tiêu học máy và các chỉ số
+đo được như trong Bảng~\ref{tab:muctieu}. Chỉ số chính để so sánh giữa các mô
+hình là mAP50-95 trên tập kiểm tra, vì chỉ số này phản ánh cả khả năng tìm
+đúng phương tiện lẫn độ khít của khung bao.
+
+\begin{table}[H]
+  \centering
+  \caption{Mục tiêu và chỉ số đánh giá}
+  \label{tab:muctieu}
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{3.3cm}|>{\centering\arraybackslash}p{3cm}|>{\centering\arraybackslash}p{2.7cm}|}
+    \hline
+    \rowcolor{black!8}\centering\textbf{Mục tiêu thực tế} & \centering\textbf{Mục tiêu học máy} & \textbf{Chỉ số chính} & \textbf{Mức mong muốn} \\ \hline
+    Phát hiện và phân loại đúng phương tiện trong ảnh camera giao thông Việt Nam
+      & Phát hiện đối tượng 4 lớp & mAP50-95 (tập test) & $\geq 0{,}55$ \\ \hline
+    Tìm được hầu hết phương tiện, ít báo nhầm
+      & Cân bằng Precision và Recall & mAP50, F1 từng lớp & mAP50 $\geq 0{,}85$ \\ \hline
+    Nhận diện tốt cả xe máy, loại phương tiện phổ biến nhất
+      & Cải thiện lớp khó & AP50-95 lớp motorcycle & Cao hơn rõ rệt so với HOG + SVM \\ \hline
+    Xử lý được luồng video camera
+      & Mô hình nhẹ, suy luận nhanh & Thời gian suy luận / ảnh & Đáp ứng thời gian thực trên GPU \\ \hline
+  \end{tabularx}
+\end{table}
+
+% ---------------------------------------------------------------------
+\section{Các công trình nghiên cứu liên quan}
+\label{sec:lienquan}
+
+Bài toán phát hiện phương tiện giao thông đã được nghiên cứu rộng rãi trên thế
+giới và trong nước. Phần này tổng hợp một số công trình gần với đề tài.
+
+Các khảo sát tổng quan. Terven và cộng sự~\cite{terven2023} phân tích chi
+tiết kiến trúc, hàm mất mát và kỹ thuật huấn luyện của các phiên bản YOLO từ v1
+đến v8, cho thấy YOLOv8 đạt sự cân bằng tốt giữa tốc độ và độ chính xác trên
+COCO. Khanam và Hussain~\cite{khanam2024} tổng quan kiến trúc YOLO11, phiên bản
+kế thừa YOLOv8 với các khối C3k2 và C2PSA. Hai khảo sát này là cơ sở để nhóm
+lựa chọn họ mô hình YOLO, cụ thể là YOLOv8 và YOLO11, cho bài toán.
+
+Phát hiện phương tiện bằng YOLOv8. Saha và cộng sự~\cite{saha2024}
+xây dựng bộ dữ liệu BNVD gồm 17.326 ảnh giao thông hỗn hợp tại Bangladesh với
+17 lớp phương tiện, trong đó có nhiều xe máy và xe ba bánh, khá gần với đặc
+thù giao thông Việt Nam. Khi so sánh YOLOv5, YOLOv6, YOLOv7 và YOLOv8 trên cùng
+dữ liệu, YOLOv8 đạt kết quả cao nhất (mAP50 0,848; mAP50-95 0,643). Alif~\cite{alif2024}
+so sánh YOLOv8, YOLOv10 và YOLO11 trên bộ 1.321 ảnh gồm năm loại phương tiện;
+các phiên bản mới hơn chỉ cao hơn YOLOv8 khoảng 1,5 đến 3,3 điểm mAP50-95.
+Dou và cộng sự~\cite{dou2025} dùng YOLOv8s làm mô hình cơ sở cho bài toán phát
+hiện phương tiện và người đi bộ từ ảnh chụp bằng thiết bị bay không người lái
+(bộ VisDrone, có các lớp car, bus, truck, motor), sau đó cải tiến kiến trúc và
+đo phần tăng so với mô hình cơ sở trên cùng dữ liệu (mAP50-95 từ 0,230 lên
+0,264). Ba công trình này là căn cứ để nhóm chọn YOLOv8 và chọn cách đặt mốc so
+sánh trong đề tài.
+
+Các nghiên cứu tại Việt Nam. Trinh và Nguyen~\cite{trinh2022} xây
+dựng bộ dữ liệu UIT-VinaDeveS22 về phương tiện giao thông Việt Nam và đánh
+giá thực nghiệm ba phương pháp phát hiện thời gian thực là YOLOX, YOLOF và
+YOLACT, làm cơ sở cho các nghiên cứu về mật độ và ùn tắc giao thông. Vu và
+Nguyen~\cite{vu2022} áp dụng mô hình YOLO trên bộ dữ liệu phương tiện tự thu
+thập và gán nhãn tại các đô thị Việt Nam cho hệ thống hỗ trợ lái xe, triển
+khai trên thiết bị nhúng NVIDIA Jetson TX2; nghiên cứu báo cáo tỉ lệ phát hiện
+khoảng 79\% với camera cố định và 89\% với camera di động ở độ phân giải
+$1280 \times 720$.
+
+Phát hiện phương tiện trong điều kiện thiếu sáng. Arruda và cộng sự~\cite{arruda2019} giải quyết
+bài toán phát hiện ô tô ban đêm khi chỉ có nhãn của ảnh ban ngày, bằng cách
+dùng mạng chuyển đổi ảnh (image-to-image translation) để sinh ảnh đêm nhân tạo
+từ ảnh ngày đã gán nhãn rồi huấn luyện bộ phát hiện trên ảnh sinh ra; cách
+làm này cải thiện kết quả trên ảnh đêm thật so với chỉ huấn luyện trên ảnh
+ngày. Ý tưởng ``mượn nhãn ảnh ngày để học ảnh đêm'' cũng là cơ sở cho kỹ thuật
+tăng cường dữ liệu ban đêm mà nhóm áp dụng (mục~\ref{sec:quytrinh}), với khác
+biệt là nhóm dùng phép biến đổi ảnh có tham số thay vì mạng sinh ảnh.
+
+Bảng~\ref{tab:lienquan} tóm tắt các công trình trên.
+
+\begin{table}[H]
+  \centering
+  \caption{Tóm tắt các công trình liên quan}
+  \label{tab:lienquan}
+  \setstretch{1.1}
+  \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.6cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Công trình} & \textbf{Dữ liệu / phương pháp} & \textbf{Kết quả / hạn chế liên quan} \\ \hline
+    Saha và cộng sự~\cite{saha2024} & BNVD, giao thông hỗn hợp Bangladesh; YOLOv5--v8 & YOLOv8 tốt nhất (mAP50-95 0,643) \\ \hline
+    Alif~\cite{alif2024} & 1.321 ảnh, 5 loại phương tiện; YOLOv8, v10, YOLO11 & Bản mới hơn YOLOv8 khoảng 1,5--3,3 điểm mAP50-95 \\ \hline
+    Dou và cộng sự~\cite{dou2025} & VisDrone; YOLOv8s làm mô hình cơ sở rồi cải tiến & mAP50-95 0,230 lên 0,264; ảnh từ trên cao, vật thể rất nhỏ \\ \hline
+    Trinh và Nguyen~\cite{trinh2022} & UIT-VinaDeveS22; YOLOX, YOLOF, YOLACT & Bộ dữ liệu và đánh giá cho giao thông Việt Nam \\ \hline
+    Vu và Nguyen~\cite{vu2022} & YOLO, dữ liệu tự thu thập, Jetson TX2 & Tỉ lệ phát hiện khoảng 79\% với camera cố định và 89\% với camera di động ($1280 \times 720$); tập trung hỗ trợ lái xe \\ \hline
+    Arruda và cộng sự~\cite{arruda2019} & Sinh ảnh đêm từ ảnh ngày bằng mạng chuyển đổi ảnh & Cải thiện phát hiện ô tô ban đêm khi không có nhãn ảnh đêm \\ \hline
+  \end{tabularx}
+\end{table}
+
+Từ tổng hợp trên, có thể thấy: (1) các bộ dữ liệu và mô hình phổ biến chưa
+phản ánh tốt đặc thù giao thông Việt Nam, đặc biệt là xe máy; (2) họ YOLO là
+lựa chọn phổ biến cho bài toán cần xử lý thời gian thực; và (3) điều kiện ban
+đêm vẫn là điểm yếu chung của các bộ phát hiện huấn luyện chủ yếu trên ảnh ban
+ngày. Đề tài của nhóm tập trung vào hai điểm đầu: tinh chỉnh YOLOv8m và YOLO11m
+trên dữ liệu giao thông Việt Nam và phân tích riêng kết quả của lớp xe máy. Với
+điểm thứ ba, nhóm chỉ dùng phép mô phỏng ảnh ban đêm như một phép tăng cường dữ
+liệu trên tập train để mô hình được thấy thêm điều kiện ánh sáng yếu; việc đánh
+giá trên ảnh đêm thật nằm ngoài phạm vi đề tài.

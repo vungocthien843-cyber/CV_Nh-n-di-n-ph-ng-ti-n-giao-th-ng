@@ -1,0 +1,41 @@
+% !TEX root = ../bao_cao.tex
+% =====================================================================
+%  MỞ ĐẦU (gói gọn trong 1 trang, không chia đầu mục)
+% =====================================================================
+\unnumberedchapter{MỞ ĐẦU}
+
+Giao thông đô thị Việt Nam có mật độ phương tiện cao, trong đó xe máy chiếm số
+đông và lưu thông xen kẽ với ô tô, xe tải, xe buýt. Cùng với sự phát triển của
+hệ thống camera giám sát, nhu cầu tự động nhận diện, đếm và phân loại phương
+tiện để phục vụ quản lý giao thông ngày càng lớn. Các mô hình phát hiện đối
+tượng hiện đại thường được huấn luyện trên những bộ dữ liệu nước ngoài như
+COCO, nơi ô tô chiếm ưu thế, nên khi áp dụng trực tiếp vào ảnh giao thông Việt
+Nam với nhiều xe máy nhỏ, đứng sát nhau, độ chính xác giảm đáng kể. Vì vậy,
+nhóm lựa chọn đề tài ``Nhận diện phương tiện giao thông'' nhằm xây dựng một mô hình phù hợp
+với đặc thù giao thông trong nước.
+
+Mục tiêu của đề tài là tinh chỉnh hai mô hình học sâu YOLOv8m và YOLO11m để
+phát hiện và phân loại bốn loại phương tiện (ô tô con, xe máy, xe tải, xe buýt)
+trong ảnh từ camera giao thông Việt Nam, đạt độ chính xác cao và vượt rõ rệt
+phương pháp học máy truyền thống HOG + SVM. Phạm vi nghiên cứu gồm bộ dữ liệu
+\textit{Vietnamese vehicle} với 1.547 ảnh tĩnh, được giữ nguyên cách chia
+train/valid/test của bộ dữ liệu. Việc đánh giá trên ảnh ban đêm thật và đánh
+giá định lượng bài toán theo vết phương tiện trên video nằm ngoài phạm vi đề
+tài; chức năng xử lý video chỉ được xây dựng trong chương trình demo để minh họa.
+
+Về phương pháp, nhóm áp dụng học chuyển giao: khởi tạo YOLOv8m và YOLO11m từ trọng số
+huấn luyện trên COCO rồi tinh chỉnh trên dữ liệu Việt Nam bằng vòng huấn luyện
+tự xây dựng với PyTorch, chạy phân tán trên 2 GPU của Kaggle. Mô hình được đánh
+giá bằng các chỉ số mAP theo chuẩn COCO, so sánh giữa hai mô hình YOLOv8m và
+YOLO11m và với phương pháp học máy truyền thống HOG + SVM. Các phép tăng cường
+dữ liệu, gồm cả phép mô phỏng ảnh ban đêm, chỉ được áp dụng trên tập train;
+tập valid và tập test được giữ nguyên.
+
+Ngoài phần Mở đầu, Kết luận và Tài liệu tham khảo, báo cáo gồm ba
+chương. Chương~\ref{chap:tongquan} trình bày tổng quan về học máy, học sâu,
+bài toán phát hiện đối tượng, đặc thù của bài toán \tenbaitoan\ tại Việt Nam và
+các công trình liên quan. Chương~\ref{chap:phuongphap} mô tả dữ liệu thực
+nghiệm, hai mô hình YOLOv8 và YOLO11, quy trình tinh chỉnh cùng các siêu tham số
+và mô hình HOG + SVM. Chương~\ref{chap:thucnghiem} trình bày thiết lập thí
+nghiệm, các chỉ số đánh giá, kết quả so sánh ba mô hình, phân tích lỗi, lựa chọn
+mô hình cuối cùng và chương trình demo.

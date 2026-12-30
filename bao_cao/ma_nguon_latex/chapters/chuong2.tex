@@ -1,0 +1,975 @@
+% !TEX root = ../bao_cao.tex
+% =====================================================================
+%  CHƯƠNG 2. DỮ LIỆU VÀ MÔ HÌNH SỬ DỤNG
+% =====================================================================
+\chapter{Dữ liệu và phương pháp nhận diện phương tiện giao thông Việt Nam}
+\label{chap:phuongphap}
+
+% ---------------------------------------------------------------------
+\section{Tổng quan và tiền xử lý dữ liệu}
+\label{sec:dulieu}
+
+\subsection{Nguồn và mô tả dữ liệu}
+
+Nhóm sử dụng bộ dữ liệu \textit{Vietnamese vehicle} phiên bản 3, công bố trên
+nền tảng Roboflow Universe~\cite{roboflow2023}. Bộ dữ liệu gồm ảnh chụp từ
+camera giao thông đặt trên cao tại các tuyến đường đô thị Việt Nam, được gán
+nhãn khung bao cho bốn loại phương tiện. Thông tin chung của bộ dữ liệu được
+trình bày trong Bảng~\ref{tab:thongtindulieu}.
+
+\begin{table}[H]
+  \centering
+  \caption{Thông tin chung về bộ dữ liệu}
+  \label{tab:thongtindulieu}
+  \setstretch{1.1}
+  \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{4.2cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Thuộc tính} & \textbf{Giá trị} \\ \hline
+    Tên, phiên bản & Vietnamese vehicle, v3 (xuất ngày 23/05/2023) \\ \hline
+    Nguồn & \url{https://universe.roboflow.com/car-classification/vietnamese-vehicle} \\ \hline
+    Giấy phép & CC BY 4.0 (được dùng cho nghiên cứu, cần ghi nguồn) \\ \hline
+    Số ảnh & 1.547 ảnh (train 1.235 / valid 156 / test 156) \\ \hline
+    Số khung bao & 7.232 khung (train 5.795 / valid 708 / test 729) \\ \hline
+    Số lớp & 4: car, motorcycle, truck, bus \\ \hline
+    Kích thước ảnh & $640 \times 640$ điểm ảnh, định dạng JPEG/PNG màu \\ \hline
+    Định dạng nhãn & YOLO: mỗi ảnh một tệp \texttt{.txt} cùng tên \\ \hline
+    Tiền xử lý của tác giả & Tự xoay theo EXIF; co giãn về $640\times 640$ (không giữ tỉ lệ); không tăng cường \\ \hline
+  \end{tabularx}
+\end{table}
+
+Tệp \texttt{data.yaml} đi kèm bộ dữ liệu chỉ ghi tên lớp là \texttt{'0'},
+\texttt{'1'}, \texttt{'2'}, \texttt{'3'}. Để xác định ý nghĩa từng mã lớp,
+nhóm cắt các khung bao theo từng mã ra thành ảnh nhỏ và quan sát trực tiếp, từ
+đó xác định: 0 -- car, 1 -- motorcycle, 2 -- truck, 3 -- bus (Bảng~\ref{tab:lop}).
+
+\begin{table}[H]
+  \centering
+  \caption{Các lớp phương tiện trong bộ dữ liệu}
+  \label{tab:lop}
+  \begin{tabularx}{\textwidth}{|>{\centering\arraybackslash}p{1.2cm}|>{\raggedright\arraybackslash}p{2.6cm}|>{\raggedright\arraybackslash}p{2.6cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Mã lớp} & \textbf{Tên lớp} & \textbf{Tiếng Việt} & \textbf{Mô tả} \\ \hline
+    0 & car        & Ô tô con & Xe 4--7 chỗ, xe bán tải, taxi \\ \hline
+    1 & motorcycle & Xe máy   & Xe máy, xe tay ga (khung bao gồm cả người lái) \\ \hline
+    2 & truck      & Xe tải   & Xe tải nhỏ, xe tải thùng, xe container \\ \hline
+    3 & bus        & Xe buýt  & Xe buýt thành phố, xe khách \\ \hline
+  \end{tabularx}
+\end{table}
+
+Khác với dữ liệu dạng bảng, mỗi mẫu dữ liệu ở đây là một cặp (ảnh, tệp
+nhãn). Từ điển dữ liệu của tệp nhãn được mô tả trong Bảng~\ref{tab:tudien}:
+mỗi dòng của tệp ứng với một phương tiện, gồm 5 giá trị cách nhau bởi dấu cách.
+
+\begin{table}[H]
+  \centering
+  \caption{Từ điển dữ liệu của tệp nhãn định dạng YOLO}
+  \label{tab:tudien}
+  \setstretch{1.1}
+  \begin{tabularx}{\textwidth}{|>{\centering\arraybackslash}p{1cm}|>{\raggedright\arraybackslash}p{2.3cm}|>{\raggedright\arraybackslash}p{2.4cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{STT} & \textbf{Trường} & \textbf{Kiểu, miền giá trị} & \textbf{Ý nghĩa} \\ \hline
+    1 & \texttt{class\_id} & Số nguyên, $\{0,1,2,3\}$ & Mã lớp phương tiện (Bảng~\ref{tab:lop}) \\ \hline
+    2 & \texttt{x\_center} & Số thực, $[0, 1]$ & Hoành độ tâm khung, chia cho chiều rộng ảnh \\ \hline
+    3 & \texttt{y\_center} & Số thực, $[0, 1]$ & Tung độ tâm khung, chia cho chiều cao ảnh \\ \hline
+    4 & \texttt{width}     & Số thực, $(0, 1]$ & Chiều rộng khung, chia cho chiều rộng ảnh \\ \hline
+    5 & \texttt{height}    & Số thực, $(0, 1]$ & Chiều cao khung, chia cho chiều cao ảnh \\ \hline
+  \end{tabularx}
+\end{table}
+
+\subsection{Thống kê và phân bố dữ liệu}
+
+Nhóm viết chương trình \texttt{latext\_page/scripts/eda\_dataset.py} để đọc
+toàn bộ tệp nhãn, thống kê và vẽ các biểu đồ trong mục này. Kết quả thống kê được trình bày dưới đây.
+
+Phân bố lớp. Hình~\ref{fig:phanbolop} biểu diễn số khung bao của mỗi
+lớp trong ba tập.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.75\textwidth]{eda_class_distribution.png}
+  \caption{Phân bố số khung bao theo lớp trong các tập train, valid và test}
+  \label{fig:phanbolop}
+\end{figure}
+
+\textit{Nhận xét:} (1) Dữ liệu mất cân bằng rõ rệt: lớp car chiếm 39,0\% số
+khung, trong khi bus chỉ chiếm 5,6\%; trên tập train, số khung car gấp 7,0 lần
+số khung bus (2.261 so với 324). (2) Thứ tự và tỉ lệ các lớp giống nhau ở cả
+ba tập (car > motorcycle > truck > bus), cho thấy tập valid và test đại diện
+tốt cho phân bố của tập train. (3) Tập test chỉ có 46 khung bus, nên chỉ cần
+vài khung bị phát hiện sai là AP của lớp bus đã thay đổi đáng kể; kết quả của
+lớp này cần được diễn giải thận trọng.
+
+Kích thước khung bao. Kích thước của mỗi khung được đo bằng
+$\sqrt{w \cdot h}$ (điểm ảnh, trên ảnh $640 \times 640$); khung có diện tích
+nhỏ hơn $32^2$ điểm ảnh được xếp vào nhóm đối tượng nhỏ theo định nghĩa của
+COCO~\cite{lin2014coco}. Trung vị kích thước của ô tô, xe máy, xe tải và xe
+buýt lần lượt là 68, 38, 89 và 99 điểm ảnh. Trên toàn tập train, 16,0\% số
+khung là đối tượng nhỏ, 56,1\% cỡ vừa và 27,9\% cỡ lớn.
+
+\textit{Nhận xét:} (1) Xe máy nhỏ hơn hẳn các lớp còn lại: 34,5\% khung xe máy
+thuộc nhóm đối tượng nhỏ, so với 4--11\% ở các lớp khác. Với đối tượng nhỏ,
+sai lệch vài điểm ảnh của khung dự đoán đã làm IoU giảm mạnh, nên dự kiến
+AP50-95 của xe máy sẽ thấp hơn các lớp khác dù AP50 có thể cao. (2) Khung xe
+máy có dạng đứng (cao lớn hơn rộng) vì bao cả người lái, trong khi khung ô tô
+thường nằm ngang; xe tải và xe buýt có kích thước trải rộng nhất (từ khoảng 40
+đến trên 200 điểm ảnh). Mô hình vì vậy cần dự đoán ở nhiều tỉ lệ, phù hợp với
+thiết kế ba đầu ra ở ba độ phân giải của YOLOv8 và YOLO11 (mục~\ref{sec:kientruc}).
+
+Ảnh mẫu. Hình~\ref{fig:anhmau} minh họa một số ảnh của tập train kèm
+khung bao được gán nhãn.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\textwidth]{eda_samples.png}
+  \caption{Một số ảnh trong tập train kèm khung bao gán nhãn}
+  \label{fig:anhmau}
+\end{figure}
+
+\textit{Nhận xét:} Quan sát ảnh mẫu cho thấy ba điểm cần lưu ý: (1) nhiều
+phương tiện ở xa, kích thước rất nhỏ không được gán nhãn (ví dụ
+các xe máy ở phần trên của ảnh thứ hai và thứ ba), nên khi mô hình phát hiện
+đúng các xe này, chúng sẽ bị tính là báo nhầm; (2) một số ảnh được trích từ
+video có lẫn giao diện trình phát (thanh thời gian, biểu tượng điều khiển);
+(3) các ảnh đều là ảnh ban ngày, không có ảnh ban đêm.
+
+\subsection{Tiền xử lý dữ liệu}
+\label{sec:chuanbi}
+
+Chia tập dữ liệu. Nhóm sử dụng cách chia mặc định của bộ dữ liệu: bản tải về từ
+Roboflow đã có sẵn ba thư mục \texttt{train}, \texttt{valid} và \texttt{test},
+nhóm giữ nguyên nội dung từng thư mục, không gộp lại, không chia ngẫu nhiên lại
+và không chuyển ảnh giữa các tập. Số lượng ảnh trong ba thư mục là
+1.235 / 156 / 156 (tổng 1.547 ảnh), tương ứng khoảng 79,8\% / 10,1\% / 10,1\%;
+tỉ lệ này là kết quả của cách chia có sẵn, không phải do nhóm lựa chọn. Vai trò
+của từng tập như sau: tập train dùng để cập nhật trọng số; tập valid dùng để
+chọn mô hình tốt nhất qua các epoch và quyết định dừng sớm; tập test chỉ dùng
+một lần để đánh giá mô hình cuối. Mọi phép tăng cường dữ liệu chỉ áp dụng cho
+tập train.
+
+Kiểm tra trùng lặp giữa các tập. Nhóm so sánh mã băm cảm nhận (dHash) giữa các
+tập và phát hiện 52 cặp ảnh gần trùng do là khung hình liên tiếp từ cùng một
+camera: 13/156 ảnh valid (8,3\%) và 4/156 ảnh test (2,6\%) có ảnh gần giống
+trong tập train. Nhóm vẫn giữ nguyên cách chia mặc định để mọi mô hình được so
+sánh trên cùng một tập test và để kết quả có thể đối chiếu với các công bố khác
+dùng bộ dữ liệu này, nhưng lưu ý kết quả test có thể cao hơn thực tế một chút.
+
+Biến đổi đầu vào. Mỗi ảnh được đọc ở dạng RGB, co giãn về
+$640 \times 640$, đổi thứ tự trục từ $H \times W \times C$ sang
+$C \times H \times W$ và chia cho 255 để đưa giá trị điểm ảnh về khoảng
+$[0, 1]$. Tọa độ khung được giữ ở dạng chuẩn hóa $(x, y, w, h) \in [0,1]^4$,
+nên không phụ thuộc vào kích thước ảnh.
+
+% ---------------------------------------------------------------------
+\section{Mô hình đề xuất: YOLOv8 và YOLO11}
+\label{sec:yolov8}
+
+Mục này trình bày hai mô hình học sâu được tinh chỉnh trong đề tài là YOLOv8m
+và YOLO11m. Kiến trúc, hàm mất mát và bước hậu xử lý được
+trình bày theo YOLOv8~\cite{jocher2023} (mục~\ref{sec:kientruc}
+đến~\ref{sec:nms}); YOLO11 dùng chung các thành phần này và chỉ khác ở một số
+khối kiến trúc (mục~\ref{sec:yolo11}). Mô hình HOG + SVM, dùng để so sánh với
+hai mô hình học sâu, được trình bày ở mục~\ref{sec:hogsvm}.
+
+\subsection{Kiến trúc YOLOv8}
+\label{sec:kientruc}
+
+\subsubsection{Kiến trúc tổng thể}
+
+YOLOv8 gồm ba phần nối tiếp nhau (Hình~\ref{fig:yolov8}):
+\begin{itemize}
+  \item Xương sống (Backbone): mạng CSPDarknet cải tiến với khối C2f,
+        trích xuất đặc trưng ở nhiều mức độ phân giải. Trong cài đặt của
+        Ultralytics, đây là 10 tầng đầu tiên (tầng 0--9).
+  \item Cổ (Neck): cấu trúc PAN-FPN kết hợp đặc trưng giữa các mức độ
+        phân giải theo cả hai chiều trên xuống và dưới lên (tầng 10--21).
+  \item Đầu (Head): đầu ra tách nhánh (decoupled head), không dùng hộp
+        neo, dự đoán khung bao và lớp trên ba bản đồ đặc trưng P3, P4, P5
+        (tầng 22).
+\end{itemize}
+YOLOv8 có năm phiên bản (n, s, m, l, x) cùng cấu trúc các khối, chỉ khác hệ
+số độ sâu và độ rộng. Đề tài sử dụng phiên bản YOLOv8m (medium), với hệ số độ
+sâu 0,67 và độ rộng 0,75, khoảng 25,9 triệu tham số. Đây là cỡ trung bình, đủ
+dung lượng cho bốn lớp phương tiện nhưng vẫn huấn luyện được trong khoảng một
+giờ trên tài nguyên GPU miễn phí của Kaggle.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[font=\scriptsize,
+      L/.style={draw,rounded corners=2pt,fill=#1,minimum width=2.3cm,minimum height=0.62cm,align=center,inner sep=1pt},
+      L/.default=black!5,
+      a/.style={-{Stealth[length=1.6mm]},semithick},
+      lab/.style={font=\tiny\itshape,text=black!65}]
+    % ---------------- Backbone ----------------
+    \node[L=blue!8]  (in) at (0,0) {Ảnh $640{\times}640{\times}3$};
+    \node[L] (b0) at (0,-0.95) {0: Conv $3{\times}3$, s2};
+    \node[L] (b1) at (0,-1.9) {1: Conv $3{\times}3$, s2};
+    \node[L=orange!12] (b2) at (0,-2.85) {2: C2f};
+    \node[L] (b3) at (0,-3.8) {3: Conv $3{\times}3$, s2};
+    \node[L=orange!12] (b4) at (0,-4.75) {4: C2f};
+    \node[L] (b5) at (0,-5.7) {5: Conv $3{\times}3$, s2};
+    \node[L=orange!12] (b6) at (0,-6.65) {6: C2f};
+    \node[L] (b7) at (0,-7.6) {7: Conv $3{\times}3$, s2};
+    \node[L=orange!12] (b8) at (0,-8.55) {8: C2f};
+    \node[L=purple!12] (b9) at (0,-9.5) {9: SPPF};
+    \foreach \x/\y in {in/b0,b0/b1,b1/b2,b2/b3,b3/b4,b4/b5,b5/b6,b6/b7,b7/b8,b8/b9} \draw[a] (\x)--(\y);
+    \node[lab,anchor=east] at (-1.3,-0.95) {$320{\times}320$};
+    \node[lab,anchor=east] at (-1.3,-2.85) {$160{\times}160$};
+    \node[lab,anchor=east] at (-1.3,-4.75) {P3: $80{\times}80$};
+    \node[lab,anchor=east] at (-1.3,-6.65) {P4: $40{\times}40$};
+    \node[lab,anchor=east] at (-1.3,-9.5) {P5: $20{\times}20$};
+    % ---------------- Neck: top-down ----------------
+    \node[L=green!10] (n10) at (4.6,-8.55) {10: Upsample ${\times}2$};
+    \node[L=green!10] (n11) at (4.6,-7.6) {11: Concat};
+    \node[L=orange!12] (n12) at (4.6,-6.65) {12: C2f};
+    \node[L=green!10] (n13) at (4.6,-5.7) {13: Upsample ${\times}2$};
+    \node[L=green!10] (n14) at (4.6,-4.75) {14: Concat};
+    \node[L=orange!12] (n15) at (4.6,-3.8) {15: C2f};
+    \draw[a] (b9.east) -| ([xshift=-0.5cm]n10.west) -- (n10.west);
+    \draw[a] (n10)--(n11); \draw[a] (n11)--(n12); \draw[a] (n12)--(n13); \draw[a] (n13)--(n14); \draw[a] (n14)--(n15);
+    \draw[a] (b6.east) -- ++(1.1,0) |- (n11.west);
+    \draw[a] (b4.east) -- ++(1.1,0) |- (n14.west);
+    % ---------------- Neck: bottom-up ----------------
+    \node[L] (n16) at (8.2,-3.8) {16: Conv $3{\times}3$, s2};
+    \node[L=green!10] (n17) at (8.2,-4.75) {17: Concat};
+    \node[L=orange!12] (n18) at (8.2,-5.7) {18: C2f};
+    \node[L] (n19) at (8.2,-6.65) {19: Conv $3{\times}3$, s2};
+    \node[L=green!10] (n20) at (8.2,-7.6) {20: Concat};
+    \node[L=orange!12] (n21) at (8.2,-8.55) {21: C2f};
+    \draw[a] (n15)--(n16); \draw[a] (n16)--(n17); \draw[a] (n17)--(n18); \draw[a] (n18)--(n19); \draw[a] (n19)--(n20); \draw[a] (n20)--(n21);
+    \draw[a] (n12.east) -- ++(0.6,0) |- (n17.west);
+    \draw[a] (b9.south) -- ++(0,-0.45) -| ([xshift=-0.35cm]n20.west) -- (n20.west);
+    % ---------------- Head ----------------
+    \node[L=red!10,minimum width=2.5cm] (h3) at (12,-3.8) {Detect P3\\(bước 8, $80{\times}80$)};
+    \node[L=red!10,minimum width=2.5cm] (h4) at (12,-5.7) {Detect P4\\(bước 16, $40{\times}40$)};
+    \node[L=red!10,minimum width=2.5cm] (h5) at (12,-8.55) {Detect P5\\(bước 32, $20{\times}20$)};
+    \draw[a] (n15.north) -- ++(0,0.75) -| ([xshift=-0.6cm]h3.north);
+    \draw[a] (n18.east)--(h4.west);
+    \draw[a] (n21.east)--(h5.west);
+    \node[draw,rounded corners=2pt,fill=black!3,align=center,text width=2.6cm] (out) at (12,-1.4) {8.400 dự đoán\\$\rightarrow$ NMS\\$\rightarrow$ kết quả};
+    \draw[a] ([xshift=0.6cm]h3.north)--([xshift=0.6cm]out.south);
+    % ---------------- Nhãn khối ----------------
+    \begin{scope}[on background layer]
+      \node[draw,dashed,rounded corners=4pt,fill=blue!2,inner sep=6pt,fit=(in)(b9),
+            label={[font=\small\bfseries]north:Backbone}] {};
+      \node[draw,dashed,rounded corners=4pt,fill=green!2,inner sep=6pt,fit=(n10)(n15)(n16)(n21),
+            label={[font=\small\bfseries]south:Neck (PAN-FPN)}] {};
+      \node[draw,dashed,rounded corners=4pt,fill=red!2,inner sep=6pt,fit=(h3)(h5),
+            label={[font=\small\bfseries]south:Head}] {};
+    \end{scope}
+  \end{tikzpicture}}
+  \caption{Kiến trúc tổng thể của YOLOv8 với ảnh đầu vào $640\times 640$ (vẽ lại theo cấu hình \texttt{yolov8.yaml} của Ultralytics~\cite{jocher2023})}
+  \label{fig:yolov8}
+\end{figure}
+
+Với đầu vào $640 \times 640$, ba bản đồ đặc trưng đầu ra có kích thước
+$80 \times 80$, $40 \times 40$ và $20 \times 20$. Mỗi vị trí trên các bản đồ
+này là một \textit{điểm neo} (anchor point), nên tổng cộng mô hình đưa ra
+$80^2 + 40^2 + 20^2 = 8.400$ dự đoán cho mỗi ảnh. Bản đồ P3 với bước 8 có độ
+phân giải cao nhất, mỗi ô tương ứng vùng $8 \times 8$ điểm ảnh, phù hợp để
+phát hiện xe máy nhỏ; bản đồ P5 với bước 32 có trường tiếp nhận lớn, phù hợp
+với xe buýt, xe tải ở gần camera.
+
+\subsubsection{Các khối cơ bản}
+
+Khối Conv. Đơn vị xây dựng cơ bản của YOLOv8 gồm một tầng tích chập
+2D (không có độ lệch), chuẩn hóa theo lô và hàm kích hoạt SiLU:
+\begin{equation}
+  \mathrm{Conv}(\mathbf{X}) = \mathrm{SiLU}\big(\mathrm{BN}(\mathbf{K} * \mathbf{X})\big),
+  \qquad \mathrm{SiLU}(z) = \frac{z}{1+e^{-z}}.
+  \label{eq:convblock}
+\end{equation}
+Khối Conv $3 \times 3$ với bước 2 được dùng để giảm một nửa độ phân giải thay
+cho tầng gộp.
+
+Khối Bottleneck. Gồm hai khối Conv $3 \times 3$ nối tiếp, kèm kết nối
+tắt cộng đầu vào vào đầu ra theo ý tưởng của ResNet (kết nối tắt
+được dùng trong xương sống và bỏ đi ở phần cổ).
+
+Khối C2f (Cross Stage Partial with 2 convolutions, faster) là thành
+phần đặc trưng của YOLOv8, phát triển từ ý tưởng CSPNet
+(Hình~\ref{fig:c2f}). Đầu vào đi qua một Conv $1 \times 1$ rồi được tách làm
+hai nửa theo chiều kênh. Một nửa đi thẳng; nửa còn lại đi qua $n$ khối
+Bottleneck nối tiếp, và \textit{đầu ra của mọi Bottleneck} đều được giữ lại.
+Cuối cùng, tất cả $(n+2)$ nhánh được ghép theo chiều kênh và trộn bằng một Conv
+$1 \times 1$. So với khối C3 của YOLOv5 chỉ lấy đầu ra cuối cùng, C2f tận dụng
+đặc trưng ở nhiều độ sâu khác nhau và cho dòng gradient phong phú hơn, trong
+khi chi phí tính toán tăng không đáng kể~\cite{terven2023}.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[font=\small,
+      B/.style={draw,rounded corners=2pt,fill=#1,minimum height=0.75cm,align=center,inner sep=3pt},
+      B/.default=black!5,
+      a/.style={-{Stealth[length=2mm]},thick}]
+    \node[B=blue!8] (x) at (0,0) {Đầu vào\\$c_1$ kênh};
+    \node[B] (cv1) at (2.4,0) {Conv $1{\times}1$};
+    \node[B=green!10] (sp) at (4.6,0) {Tách\\đôi};
+    \node[B=orange!12] (bn1) at (7,0.0) {Bottleneck};
+    \node[B=orange!12] (bn2) at (9.6,0.0) {Bottleneck};
+    \node[font=\small] (dots) at (11.3,0) {$\cdots$};
+    \node[B=green!10] (cat) at (7,-2.2) {Concat ($(n+2)\cdot c$ kênh)};
+    \node[B] (cv2) at (10.6,-2.2) {Conv $1{\times}1$};
+    \node[B=blue!8] (y) at (13,-2.2) {Đầu ra\\$c_2$ kênh};
+    \draw[a] (x)--(cv1); \draw[a] (cv1)--(sp);
+    \draw[a] (sp)--node[above,font=\scriptsize]{$c$} (bn1);
+    \draw[a] (bn1)--(bn2); \draw[a] (bn2)--(dots);
+    \draw[a] (sp.south) |- node[pos=0.25,left,font=\scriptsize]{$c$} (cat.west);
+    \draw[a] (bn1.south)--(bn1.south|-cat.north);
+    \draw[a] (bn2.south)--++(0,-0.6) -| ([xshift=1.0cm]cat.north);
+    \draw[a] (cat)--(cv2); \draw[a] (cv2)--(y);
+    \node[font=\scriptsize\itshape,align=center] at (8.3,0.85) {$n$ khối Bottleneck nối tiếp};
+  \end{tikzpicture}
+  \caption{Cấu trúc khối C2f: giữ lại đầu ra của mọi khối Bottleneck rồi ghép kênh}
+  \label{fig:c2f}
+\end{figure}
+
+Khối SPPF (Spatial Pyramid Pooling -- Fast) đặt ở cuối xương sống,
+là phiên bản nhanh của SPP. Sau một Conv $1 \times 1$ giảm một
+nửa số kênh, đặc trưng đi qua ba tầng gộp cực đại $5 \times 5$ (bước 1) nối
+tiếp; đầu vào và ba đầu ra trung gian được ghép kênh rồi qua Conv $1 \times 1$.
+Ba tầng gộp $5 \times 5$ nối tiếp có trường tiếp nhận tương đương các cửa sổ
+$5 \times 5$, $9 \times 9$ và $13 \times 13$ của SPP gốc nhưng tính nhanh hơn.
+SPPF giúp mỗi vị trí trên P5 tổng hợp được ngữ cảnh ở nhiều phạm vi, có ích
+cho các phương tiện lớn.
+
+\subsubsection{Trích xuất, tổng hợp đặc trưng và đầu dự đoán}
+
+\textit{Trích xuất đặc trưng (xương sống).} Xương sống gồm 5 khối Conv bước 2 xen kẽ 4 khối C2f và kết thúc bằng SPPF
+(Hình~\ref{fig:yolov8}). Mỗi khối Conv bước 2 giảm một nửa độ phân giải và tăng
+số kênh, nên đặc trưng càng sâu càng giàu ngữ nghĩa nhưng càng thô về không
+gian. Đầu ra của tầng 4 (P3, bước 8), tầng 6 (P4, bước 16) và tầng 9 (P5, bước
+32) được đưa sang phần cổ. Với YOLOv8m, số kênh của P3, P4, P5 lần lượt là
+192, 384 và 576.
+
+Trong quá trình tinh chỉnh, nhóm coi 10 tầng này là phần đã học được đặc
+trưng tổng quát từ COCO và đặt tốc độ học nhỏ hơn mười lần so với phần còn lại
+(mục~\ref{sec:toiuu}).
+
+\textit{Tổng hợp đặc trưng (cổ PAN-FPN).} Đặc trưng ở tầng nông giàu chi tiết vị trí nhưng nghèo ngữ nghĩa; đặc trưng ở
+tầng sâu thì ngược lại. Phần cổ kết hợp hai loại đặc trưng này theo hai luồng:
+\begin{itemize}
+  \item Luồng trên xuống (FPN)~\cite{lin2017fpn}: đặc trưng P5 được
+        phóng to gấp đôi (nội suy lân cận gần nhất), ghép với P4 của xương sống
+        rồi qua C2f; kết quả tiếp tục được phóng to và ghép với P3. Nhờ vậy, bản
+        đồ độ phân giải cao cũng mang thông tin ngữ nghĩa, giúp phân biệt
+        ``xe máy'' với các vật thể nhỏ khác.
+  \item Luồng dưới lên (PAN)~\cite{liu2018panet}: từ bản đồ P3 đã
+        tổng hợp, Conv bước 2 giảm độ phân giải rồi ghép ngược lên P4, P5. Luồng
+        này rút ngắn đường đi của thông tin vị trí chính xác từ tầng nông lên
+        các tầng sâu.
+\end{itemize}
+So với YOLOv5, phần cổ của YOLOv8 bỏ các Conv $1\times 1$ trước bước phóng to
+và thay khối C3 bằng C2f~\cite{terven2023}.
+
+\textit{Đầu dự đoán tách nhánh, không dùng hộp neo.} Tại mỗi bản đồ P3, P4, P5, đầu ra Detect gồm hai nhánh độc lập
+(Hình~\ref{fig:head}):
+\begin{itemize}
+  \item Nhánh hồi quy khung: hai Conv $3\times 3$ và một tích chập
+        $1 \times 1$ cho ra $4 \times 16 = 64$ kênh, ứng với phân phối xác suất
+        rời rạc (16 giá trị) của khoảng cách từ điểm neo tới mỗi cạnh trái,
+        trên, phải, dưới của khung (mục~\ref{sec:hamloss}).
+  \item Nhánh phân loại: hai Conv $3 \times 3$ và một tích chập
+        $1\times 1$ cho ra $C$ kênh (với bài toán của nhóm $C = 4$), mỗi kênh qua
+        hàm sigmoid cho điểm của một lớp.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[font=\small,
+      B/.style={draw,rounded corners=2pt,fill=#1,minimum height=0.75cm,align=center,inner sep=3pt},
+      B/.default=black!5,
+      a/.style={-{Stealth[length=2mm]},thick}]
+    \node[B=blue!8] (p) at (0,0) {Đặc trưng Pi\\từ phần cổ};
+    \node[B] (r1) at (3.2,0.9) {Conv $3{\times}3$ $\times 2$};
+    \node[B] (r2) at (6.3,0.9) {Conv2d $1{\times}1$};
+    \node[B=orange!12,text width=3.6cm] (r3) at (10.2,0.9) {$4\times16$ kênh: phân phối\\khoảng cách $l, t, r, b$ (DFL)};
+    \node[B] (c1) at (3.2,-0.9) {Conv $3{\times}3$ $\times 2$};
+    \node[B] (c2) at (6.3,-0.9) {Conv2d $1{\times}1$};
+    \node[B=green!10,text width=3.6cm] (c3) at (10.2,-0.9) {$C$ kênh + sigmoid:\\điểm của từng lớp};
+    \draw[a] (p.east) -- ++(0.4,0) |- (r1.west);
+    \draw[a] (p.east) -- ++(0.4,0) |- (c1.west);
+    \draw[a] (r1)--(r2); \draw[a] (r2)--(r3);
+    \draw[a] (c1)--(c2); \draw[a] (c2)--(c3);
+    \node[font=\scriptsize\itshape,anchor=west] at (2.0,1.6) {Nhánh hồi quy khung};
+    \node[font=\scriptsize\itshape,anchor=west] at (2.0,-1.6) {Nhánh phân loại};
+  \end{tikzpicture}
+  \caption{Đầu ra tách nhánh của YOLOv8 tại mỗi mức đặc trưng}
+  \label{fig:head}
+\end{figure}
+
+Việc tách hai nhánh xuất phát từ quan sát rằng phân loại và định vị cần các
+đặc trưng khác nhau: phân loại cần đặc trưng ngữ nghĩa bất biến với vị trí,
+còn định vị cần đặc trưng nhạy với biên của đối tượng. YOLOv8 không có nhánh
+dự đoán ``độ tin cậy có đối tượng'' (objectness) riêng như YOLOv3--v5; điểm
+phân loại cao nhất đóng vai trò độ tin cậy của khung.
+
+Thiết kế không dùng hộp neo theo hướng của FCOS: mỗi
+điểm neo có tọa độ tâm ô $(a_x, a_y)$ dự đoán trực tiếp bốn khoảng cách
+$(l, t, r, b)$ tính theo đơn vị bước $s$, từ đó khung bao được giải mã:
+\begin{equation}
+  x_1 = (a_x - l)\, s, \quad y_1 = (a_y - t)\, s, \quad
+  x_2 = (a_x + r)\, s, \quad y_2 = (a_y + b)\, s.
+  \label{eq:decode}
+\end{equation}
+
+\subsection{Hàm mất mát}
+\label{sec:hammatmat}
+\label{sec:hamloss}
+
+Khi huấn luyện, trong 8.400 điểm neo của mỗi ảnh chỉ một số ít điểm gần các
+phương tiện được dùng để học khung nhãn (gọi là mẫu dương); các điểm còn lại
+học là nền. YOLOv8 chọn mẫu dương theo độ khớp giữa dự đoán và khung nhãn, theo
+bộ gán nhãn của TOOD~\cite{feng2021}, và nhóm dùng nguyên cách chọn này của
+thư viện. Độ khớp đó, chuẩn hóa về khoảng từ 0 đến 1, được ký hiệu là
+$\hat{t}$ và xuất hiện trong hàm mất mát bên dưới.
+
+Một dự đoán của mô hình phải trả lời đồng thời ba câu hỏi: đối tượng thuộc lớp
+nào, khung bao nằm ở đâu và có hình dạng ra sao, và từng cạnh của khung chính
+xác đến mức nào. Mỗi câu hỏi tương ứng với một thành phần của hàm mất mát
+(Bảng~\ref{tab:nhiemvuloss}). Ba thành phần này được cộng lại thành \textit{một}
+hàm mất mát duy nhất ở cuối mục; chúng không thay thế nhau vì mỗi thành phần
+tác động lên một đầu ra khác nhau của mạng.
+
+\begin{table}[H]
+  \centering
+  \caption{Nhiệm vụ của từng thành phần trong hàm mất mát}
+  \label{tab:nhiemvuloss}
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.7cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{4cm}|>{\centering\arraybackslash}p{1.3cm}|}
+    \hline
+    \textbf{Thành phần} & \textbf{Nhiệm vụ} & \textbf{Đầu ra tác động} & \textbf{Hệ số} \\ \hline
+    $\mathcal{L}_{\text{cls}}$ (BCE) & Phân loại: đây là ô tô, xe máy, xe tải hay xe buýt, và đâu là nền
+      & Nhánh phân loại (4 điểm số mỗi điểm neo) & 0,5 \\ \hline
+    $\mathcal{L}_{\text{box}}$ (CIoU) & Định vị: khung dự đoán phải trùng khớp về vị trí, kích thước và tỉ lệ với khung nhãn
+      & Khung bao giải mã từ nhánh hồi quy & 7,5 \\ \hline
+    $\mathcal{L}_{\text{DFL}}$ & Tinh chỉnh biên: đặt chính xác từng cạnh khung, kể cả khi biên bị che hoặc mờ
+      & Phân phối 16 giá trị cho mỗi cạnh (nhánh hồi quy) & 1,5 \\ \hline
+  \end{tabularx}
+\end{table}
+
+\paragraph{Nhiệm vụ 1: phân loại lớp ($\mathcal{L}_{\text{cls}}$).}
+Thành phần này dạy mô hình nhận ra \textit{loại phương tiện}. Nhánh phân loại
+dùng hàm entropy chéo nhị phân (BCE) độc lập cho từng lớp:
+\begin{equation}
+  \mathcal{L}_{\text{cls}} = -\frac{1}{N_{\text{pos}}}\sum_{i=1}^{8400}\sum_{c=1}^{C}
+  \Big[\hat{t}_{i,c}\log \sigma(z_{i,c}) + (1-\hat{t}_{i,c})\log\big(1-\sigma(z_{i,c})\big)\Big],
+  \label{eq:bce}
+\end{equation}
+trong đó $z_{i,c}$ là giá trị đầu ra chưa qua sigmoid của lớp $c$ tại điểm neo
+$i$; $\hat{t}_{i,c}$ là nhãn mềm (bằng độ khớp $\hat{t}$ giữa dự đoán và khung nhãn,
+cao khi điểm neo vừa phân loại đúng lớp vừa vẽ khung khít, nếu điểm neo là mẫu
+dương của lớp $c$; bằng 0 nếu ngược lại); $N_{\text{pos}}$ là tổng nhãn
+mềm dùng để chuẩn hóa. Dùng sigmoid độc lập thay cho softmax cho phép mỗi lớp
+được đánh giá riêng, và các điểm nền chỉ cần mọi lớp đều có điểm thấp.
+
+\paragraph{Nhiệm vụ 2: định vị khung bao ($\mathcal{L}_{\text{box}}$, CIoU).}
+Thành phần này dạy mô hình đặt \textit{khung ở đúng vị trí, đúng kích thước và
+đúng hình dạng}. Hàm mất mát dựa trên IoU tối ưu trực tiếp độ trùng khớp giữa
+khung dự đoán $B$ và khung nhãn $B^{gt}$, thay vì tối ưu từng tọa độ riêng lẻ.
+YOLOv8 dùng CIoU (Complete IoU)~\cite{zheng2020}, bổ sung hai thành phần phạt
+vào $1 - \mathrm{IoU}$:
+\begin{equation}
+  \mathcal{L}_{\text{CIoU}} = 1 - \mathrm{IoU} + \frac{\rho^2(\mathbf{b}, \mathbf{b}^{gt})}{c^2} + \alpha v,
+  \label{eq:ciou}
+\end{equation}
+\begin{equation}
+  v = \frac{4}{\pi^2}\left(\arctan\frac{w^{gt}}{h^{gt}} - \arctan\frac{w}{h}\right)^2,
+  \qquad
+  \alpha = \frac{v}{(1-\mathrm{IoU}) + v},
+\end{equation}
+trong đó $\rho(\mathbf{b}, \mathbf{b}^{gt})$ là khoảng cách Euclid giữa tâm hai
+khung, $c$ là độ dài đường chéo của hình chữ nhật nhỏ nhất bao cả hai khung, và
+$v$ đo sự khác biệt về tỉ lệ khung hình (Hình~\ref{fig:ciou}). Thành phần khoảng
+cách tâm giúp gradient vẫn có ý nghĩa khi hai khung không giao nhau (lúc này
+IoU bằng 0), còn thành phần tỉ lệ giúp khung dự đoán có hình dạng đúng, quan
+trọng với khung xe máy dạng đứng và khung ô tô dạng nằm ngang. Hàm mất mát
+định vị $\mathcal{L}_{\text{box}}$ là tổng $\mathcal{L}_{\text{CIoU}}$ trên các mẫu
+dương, có trọng số bằng nhãn mềm $\hat{t}$.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{ch2_ciou_real.jpg}
+  \caption{Các đại lượng trong hàm mất mát CIoU minh họa trên một ô tô của bộ
+  dữ liệu: khoảng cách tâm $\rho$ giữa khung nhãn và khung dự đoán, đường chéo $c$
+  của hình bao nhỏ nhất chứa cả hai khung}
+  \label{fig:ciou}
+\end{figure}
+
+\paragraph{Nhiệm vụ 3: tinh chỉnh biên khung ($\mathcal{L}_{\text{DFL}}$).}
+Biên của phương tiện trong ảnh thực tế thường không rõ ràng: xe bị che khuất
+một phần, bị mờ, hay có bóng đổ. Thành phần này dạy mô hình xác định
+\textit{vị trí chính xác của từng cạnh khung} và biểu diễn được độ không chắc
+chắn của cạnh đó. Thay vì dự đoán một giá trị duy nhất cho mỗi khoảng cách
+$l, t, r, b$, YOLOv8 dự đoán một \textit{phân phối xác suất rời rạc} trên 16
+giá trị $\{0, 1, \dots, 15\}$ (tính theo đơn vị bước), theo đề xuất của
+Generalized Focal Loss~\cite{li2020gfl}. Khoảng cách được tính bằng kỳ vọng của
+phân phối:
+\begin{equation}
+  \hat{y} = \sum_{i=0}^{15} i \cdot P(i), \qquad P(i) = \mathrm{softmax}(\mathbf{z})_i.
+  \label{eq:dflexp}
+\end{equation}
+Với giá trị nhãn thật $y$ nằm giữa hai số nguyên liền kề $y_i \leq y \leq
+y_{i+1}$, hàm mất mát tiêu điểm phân phối (DFL) khuyến khích phân phối tập
+trung vào đúng hai giá trị này:
+\begin{equation}
+  \mathcal{L}_{\text{DFL}} = -\Big[(y_{i+1} - y)\log P(y_i) + (y - y_i)\log P(y_{i+1})\Big].
+  \label{eq:dfl}
+\end{equation}
+Khi biên rõ ràng, phân phối sẽ nhọn; khi biên mơ hồ (ví dụ xe máy bị che),
+phân phối sẽ trải rộng hơn, phản ánh độ không chắc chắn của mô hình. Do mỗi
+cạnh được biểu diễn bằng tối đa 15 lần bước, khoảng cách lớn nhất mỗi cạnh là
+$15 \times 32 = 480$ điểm ảnh ở P5, đủ cho các phương tiện lớn nhất trong dữ
+liệu. CIoU và DFL cùng tác động lên nhánh hồi quy nhưng bổ sung cho nhau: CIoU
+đánh giá khung \textit{sau khi giải mã}, còn DFL đánh giá \textit{từng cạnh}
+trước khi giải mã.
+
+\paragraph{Hàm mất mát tổng hợp.}
+Hàm mất mát toàn phần là tổng có trọng số của ba thành phần:
+\begin{equation}
+  \mathcal{L} = \lambda_{\text{box}}\,\mathcal{L}_{\text{box}}
+             + \lambda_{\text{cls}}\,\mathcal{L}_{\text{cls}}
+             + \lambda_{\text{dfl}}\,\mathcal{L}_{\text{DFL}},
+  \label{eq:losstong}
+\end{equation}
+với các hệ số mặc định của YOLOv8 mà nhóm giữ nguyên:
+$\lambda_{\text{box}} = 7{,}5$, $\lambda_{\text{cls}} = 0{,}5$ và
+$\lambda_{\text{dfl}} = 1{,}5$. Trọng số lớn của thành phần định vị cho thấy
+YOLOv8 ưu tiên độ khít của khung bao, phù hợp với chỉ số mAP50-95 được dùng
+làm chỉ số chính. Nhóm dùng trực tiếp lớp \texttt{v8DetectionLoss} của thư
+viện Ultralytics để tính hàm mất mát này cho cả YOLOv8m và YOLO11m.
+
+\subsection{Hậu xử lý}
+\label{sec:nms}
+
+Với mỗi ảnh, mô hình đưa ra 8.400 khung ứng viên. Phần lớn là nền, và một
+phương tiện thường được nhiều khung gần trùng nhau cùng dự đoán. Bước hậu xử lý
+lọc các ứng viên này còn mỗi phương tiện một khung, qua hai bước:
+\begin{itemize}
+  \item \textbf{Lọc theo độ tin cậy:} bỏ các khung có độ tin cậy thấp hơn ngưỡng
+        \texttt{conf}.
+  \item \textbf{Loại khung trùng (NMS):} trong các khung cùng lớp chồng lên nhau
+        nhiều (IoU $> 0{,}7$), chỉ giữ khung có độ tin cậy cao nhất. Ngưỡng 0,7
+        khá cao để không xóa nhầm hai xe máy đứng sát nhau.
+\end{itemize}
+
+Ngưỡng \texttt{conf} được chọn theo mục đích (Bảng~\ref{tab:nguong}). mAP xét
+mọi mức ngưỡng tin cậy, nên giữ gần như mọi dự đoán (0,001) để không làm sai
+chỉ số. Ngược lại, ma trận nhầm lẫn và Precision, Recall, F1 cần đếm cụ thể
+khung đúng hay sai, nên phải chọn một ngưỡng cố định; nhóm dùng 0,25, gần với
+khi sử dụng thực tế.
+
+\begin{table}[H]
+  \centering
+  \caption{Ngưỡng tin cậy theo mục đích sử dụng}
+  \label{tab:nguong}
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{|l|c|}
+    \hline
+    \textbf{Mục đích} & \texttt{conf} \\ \hline
+    Tính mAP & 0,001 \\ \hline
+    Ma trận nhầm lẫn, Precision, Recall, F1, ảnh kết quả, demo & 0,25 \\ \hline
+  \end{tabular}
+\end{table}
+
+\subsection{Kiến trúc YOLO11}
+\label{sec:yolo11}
+
+YOLO11~\cite{jocher2024,khanam2024} là thế hệ kế tiếp của YOLOv8 do cùng nhóm
+Ultralytics phát triển. Mô hình giữ nguyên khung tổng thể gồm xương sống, cổ
+PAN-FPN và đầu dự đoán tách nhánh không dùng hộp neo, đồng thời dùng cùng các
+hàm mất mát và cùng bước hậu xử lý đã trình bày ở các
+mục~\ref{sec:hammatmat} và~\ref{sec:nms}. Khác biệt nằm ở ba điểm của kiến trúc
+(Bảng~\ref{tab:v8vs11}):
+\begin{itemize}
+  \item Khối C3k2 thay cho C2f. C3k2 có cấu trúc chia nhánh giống C2f nhưng
+        các khối bên trong có thể là khối C3k nhỏ gọn với hai tích chập
+        $3 \times 3$, giúp giảm số tham số mà vẫn giữ trường tiếp nhận.
+  \item Khối chú ý C2PSA đặt sau SPPF ở cuối xương sống. Khối này áp dụng cơ
+        chế tự chú ý (self-attention) theo vị trí trên bản đồ đặc trưng thô nhất
+        (P5), giúp mô hình tập trung vào vùng chứa đối tượng và tận dụng ngữ
+        cảnh toàn ảnh, có ích với cảnh đông xe che khuất nhau.
+  \item Nhánh phân loại dùng tích chập tách kênh (depthwise separable
+        convolution) thay cho tích chập thường, giảm đáng kể số tham số và
+        phép tính ở phần đầu ra.
+\end{itemize}
+
+\begin{table}[H]
+  \centering
+  \caption{So sánh kiến trúc YOLOv8m và YOLO11m}
+  \label{tab:v8vs11}
+  \setstretch{1.1}
+  \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{4.2cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Thành phần} & \textbf{YOLOv8m} & \textbf{YOLO11m} \\ \hline
+    Khối cơ bản của xương sống và cổ & C2f & C3k2 \\ \hline
+    Cuối xương sống & SPPF & SPPF + C2PSA (tự chú ý) \\ \hline
+    Nhánh phân loại của đầu ra & Tích chập $3 \times 3$ thường & Tích chập tách kênh \\ \hline
+    Hệ số độ sâu / độ rộng / số kênh tối đa & 0,67 / 0,75 / 768 & 0,50 / 1,00 / 512 \\ \hline
+    Số kênh P3, P4, P5 & 192, 384, 576 & 256, 512, 512 \\ \hline
+    Số tham số (4 lớp) & 25,9 triệu & 20,1 triệu \\ \hline
+  \end{tabularx}
+\end{table}
+
+Nhờ các thay đổi trên, YOLO11m có ít hơn khoảng 22\% tham số so với YOLOv8m.
+Theo công bố của Ultralytics trên COCO, YOLO11m đạt mAP50-95 cao hơn YOLOv8m
+khoảng 1 điểm. Đề tài huấn luyện cả hai mô hình với cùng cấu hình để kiểm tra
+ưu thế này có còn đúng trên dữ liệu giao thông Việt Nam hay không.
+
+% ---------------------------------------------------------------------
+\section{Quy trình tinh chỉnh và siêu tham số}
+\label{sec:quytrinh}
+
+\subsection{Sơ đồ quy trình}
+
+Quy trình huấn luyện và đánh giá của nhóm được mô tả trong
+Hình~\ref{fig:quytrinhhuanluyen}. Thay vì dùng hàm \texttt{model.train()} có
+sẵn, nhóm tự viết vòng huấn luyện bằng PyTorch (gồm 13 khối, chạy trên Kaggle qua các notebook
+\texttt{yolov8m\_vn\_night.ipynb} và \texttt{yolo11m\_vn\_night.ipynb}), chỉ dùng
+lại từ thư viện Ultralytics bốn thành phần khó tự cài đặt: kiến trúc mô hình,
+hàm mất mát, NMS và EMA. Cách làm này giúp nhóm kiểm soát và giải thích được
+từng bước: tách nhóm tham số, lịch tốc độ học, tăng cường dữ liệu, cách tính
+chỉ số và điều kiện dừng sớm.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[font=\small,
+      buoc/.style={draw,rounded corners=3pt,fill=black!5,align=center,minimum height=1cm,text width=4.6cm},
+      dl/.style={draw,fill=black!12,align=center,minimum height=1cm,text width=4.6cm},
+      mui/.style={-{Stealth[length=2.3mm]},thick},
+      muinet/.style={-{Stealth[length=2.3mm]},thick,dashed}]
+    \node[dl] (data) at (0,0) {Vietnamese vehicle (train)};
+    \node[dl,fill=blue!10] (pre) at (6.4,0) {\texttt{yolov8m.pt} / \texttt{yolo11m.pt} (COCO)};
+    \node[buoc] (aug) at (0,-1.6) {Tăng cường dữ liệu};
+    \node[buoc] (model) at (6.4,-1.6) {Mô hình 4 lớp (khởi tạo mới tầng phân loại cuối)};
+    \node[buoc,text width=11cm,fill=orange!8] (train) at (3.2,-3.3) {Huấn luyện 1 epoch: DDP 2 GPU, AMP, AdamW 2 mức tốc độ học,\\khởi động + cosine, cắt gradient, cập nhật EMA};
+    \node[buoc] (val) at (0,-5.1) {Đánh giá mô hình EMA trên valid (mAP50-95)};
+    \node[buoc] (save) at (6.4,-5.1) {Lưu mô hình tốt nhất};
+    \node[buoc] (stop) at (0,-6.8) {Dừng sớm?\\(20 epoch không cải thiện)};
+    \node[buoc,fill=green!10] (test) at (0,-8.5) {Đánh giá cuối trên test,\\so sánh các mô hình};
+    \node[dl,text width=3.4cm] (testset) at (6.4,-8.5) {Tập test (giữ lại)};
+    \draw[mui] (data)--(aug); \draw[mui] (pre)--(model);
+    \draw[mui] (aug)--(aug|-train.north); \draw[mui] (model)--(model|-train.north);
+    \draw[mui] (train.south-|val)--(val);
+    \draw[mui] (val)--node[above,font=\footnotesize]{tốt hơn}(save);
+    \draw[mui] (val)--(stop);
+    \draw[mui] (stop.west) -- node[above,font=\footnotesize]{chưa} ++(-0.9,0) |- (train.west);
+    \draw[mui] (stop)--node[right,font=\footnotesize]{dừng}(test);
+    \draw[muinet] (testset)--node[above,font=\footnotesize\itshape]{dùng một lần}(test);
+  \end{tikzpicture}
+  \caption{Quy trình tinh chỉnh và đánh giá mô hình YOLO}
+  \label{fig:quytrinhhuanluyen}
+\end{figure}
+
+\subsection{Tăng cường dữ liệu}
+
+Tăng cường dữ liệu tạo ra các biến thể khác nhau của ảnh huấn luyện ở mỗi
+epoch, giúp mô hình bớt quá khớp khi dữ liệu ít. Với bài
+toán phát hiện đối tượng, mọi phép biến đổi hình học đều phải được áp dụng đồng
+thời cho cả ảnh và khung bao. Các phép tăng cường nhóm sử dụng được liệt kê
+trong Bảng~\ref{tab:tangcuong}, áp dụng theo thứ tự: biến đổi affine, biến đổi
+màu HSV, biến đổi ban đêm, lật ngang.
+
+\begin{table}[H]
+  \centering
+  \caption{Các phép tăng cường dữ liệu được sử dụng}
+  \label{tab:tangcuong}
+  \setstretch{1.1}
+  \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3cm}|>{\centering\arraybackslash}p{3.3cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Phép biến đổi} & \textbf{Tham số} & \textbf{Mục đích} \\ \hline
+    Co giãn ngẫu nhiên & tỉ lệ trong $[0{,}5;\ 1{,}5]$ & Phương tiện xuất hiện với nhiều kích thước khác nhau, mô phỏng xe ở gần và xa camera \\ \hline
+    Tịnh tiến & tối đa $\pm 10\%$ mỗi chiều & Phương tiện ở nhiều vị trí, giảm phụ thuộc vào vị trí cố định của làn đường \\ \hline
+    Thay đổi sắc độ (H) & $\pm 1{,}5\%$ & Thay đổi nhẹ tông màu, giữ màu đặc trưng của xe buýt \\ \hline
+    Thay đổi độ bão hòa (S) & $\pm 70\%$ & Mô phỏng trời âm u hoặc nắng gắt \\ \hline
+    Thay đổi độ sáng (V) & $\pm 40\%$ & Mô phỏng các thời điểm khác nhau trong ngày \\ \hline
+    Lật ngang & xác suất 0,5 & Xe đi theo cả hai chiều trên đường \\ \hline
+    Biến đổi ban đêm & xác suất $p = 0{,}35$ & Bổ sung ảnh đêm mô phỏng (mục~\ref{sec:tangcuongdem}) \\ \hline
+  \end{tabularx}
+\end{table}
+
+Hình~\ref{fig:tangcuong} minh họa từng phép biến đổi trên cùng một ảnh của tập
+train với mức thay đổi lớn nhất của tham số; khung bao được biến đổi theo ảnh.
+Khi huấn luyện, mỗi phép được áp dụng ngẫu nhiên trong khoảng tham số ở
+Bảng~\ref{tab:tangcuong}, nên mỗi epoch mô hình thấy một biến thể khác nhau
+của cùng một ảnh.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.86\textwidth]{ch2_augment.jpg}
+  \caption{Minh họa các phép tăng cường dữ liệu trên cùng một ảnh (khung màu là
+  khung bao sau biến đổi). Thay đổi sắc độ $\pm 1{,}5\%$ rất nhỏ, gần như không
+  thấy bằng mắt, nhằm giữ màu đặc trưng của phương tiện}
+  \label{fig:tangcuong}
+\end{figure}
+
+Nhóm không dùng phép ghép bốn ảnh (mosaic) vốn được bật mặc định
+trong YOLOv8, để giữ nguyên bố cục cảnh giao thông nhìn từ camera trên cao và
+để kết quả của các thí nghiệm dễ diễn giải; tác động của mosaic được để lại làm
+hướng thử nghiệm tiếp theo. Lật dọc cũng không được dùng vì tạo ra cảnh phi
+thực tế.
+
+\subsection{Tăng cường dữ liệu ban đêm}
+\label{sec:tangcuongdem}
+
+Như đã phân tích, bộ dữ liệu chỉ có ảnh ban ngày. Theo hướng ``mượn nhãn ảnh
+ngày để học ảnh đêm''~\cite{arruda2019}, nhóm xây dựng hàm
+\texttt{random\_night} (tệp \texttt{night\_augment.py}) biến một ảnh ban ngày
+thành ảnh ban đêm \textit{mà không làm thay đổi khung bao}. Khác với cách dùng
+mạng sinh ảnh, hàm này chỉ gồm các phép biến đổi ảnh có tham số ngẫu nhiên,
+chạy nhanh ngay trong quá trình nạp dữ liệu. Hàm thực hiện năm bước:
+\begin{enumerate}
+  \item Làm tối và ngả màu lạnh: ảnh được làm tối theo hàm mũ
+        $\mathbf{x}' = k\,\mathbf{x}^{\gamma}$ với $k \sim \mathcal{U}(0{,}18;\ 0{,}30)$,
+        $\gamma \sim \mathcal{U}(1{,}2;\ 1{,}5)$, giảm bớt độ bão hòa và nhân
+        hệ số kênh màu $(0{,}75;\ 0{,}88;\ 1{,}15)$ để ngả xanh; ảnh chỉ còn
+        khoảng 18--30\% độ sáng gốc.
+  \item Tối dần lên phía trên (trời, nhà cửa ở xa không có đèn) và tối bốn góc
+        ảnh như ống kính camera.
+  \item Đèn đường: 2 đến 4 đốm sáng màu cam ở phần trên hai bên lề đường, kèm
+        vùng sáng hắt xuống mặt đường.
+  \item Đèn xe theo khung nhãn: với xác suất 0,85, mỗi xe được vẽ đèn pha trắng
+        hoặc đèn hậu đỏ ở phần dưới khung (xe máy một đèn, các xe khác hai đèn),
+        đèn pha có thêm vệt sáng trên mặt đường. Đây là điểm khác biệt chính so
+        với việc chỉ làm tối ảnh.
+  \item Nhiễu cảm biến: cộng nhiễu Gauss với độ lệch chuẩn trong
+        $[0{,}01;\ 0{,}025]$ và làm mờ nhẹ với xác suất 0,3.
+\end{enumerate}
+Do có nhiều tham số ngẫu nhiên, mỗi lần biến đổi cho ra một ảnh đêm khác nhau
+về độ tối, vị trí đèn đường và trạng thái đèn xe (ô cuối của
+Hình~\ref{fig:tangcuong}). Vì đèn xe được vẽ theo khung nhãn, ảnh đêm mô phỏng
+chứa sẵn gợi ý về vị trí xe. Do đó nhóm chỉ dùng hàm này để tăng cường dữ liệu
+huấn luyện, với xác suất $p = 0{,}35$ mỗi khi một ảnh được nạp. Tập valid và
+tập test được giữ nguyên là ảnh gốc, không áp dụng phép tăng cường nào, để mọi
+mô hình được chấm trên cùng một dữ liệu. Hiệu quả của phép tăng cường này với
+ảnh đêm thật cần được kiểm chứng thêm.
+
+\subsection{Chiến lược tối ưu}
+\label{sec:toiuu}
+
+Bộ tối ưu AdamW với hai mức tốc độ học. Nhóm dùng
+AdamW, phiên bản của Adam tách rời
+thành phần suy giảm trọng số (weight decay) khỏi bước cập nhật thích nghi:
+\begin{equation}
+  \theta_{t+1} = \theta_t - \eta_t\left(\frac{\hat{m}_t}{\sqrt{\hat{v}_t}+\epsilon}
+  + \lambda\, \theta_t\right),
+  \label{eq:adamw}
+\end{equation}
+với $\hat{m}_t$, $\hat{v}_t$ là ước lượng (đã hiệu chỉnh độ lệch) của mô-men bậc
+một và bậc hai của gradient, $\beta_1 = 0{,}937$, $\beta_2 = 0{,}999$ và
+$\lambda = 5 \times 10^{-4}$. Tham số được chia thành bốn nhóm theo hai tiêu
+chí:
+\begin{itemize}
+  \item Vị trí: xương sống (tầng 0--9 của YOLOv8m, tầng 0--10 của YOLO11m
+        do có thêm khối C2PSA) dùng tốc độ học
+        $\eta_{\text{backbone}} = 10^{-4}$, nhỏ để không phá vỡ đặc trưng đã học
+        từ COCO; phần cổ và đầu dùng
+        $\eta_{\text{head}} = 10^{-3}$, lớn hơn mười lần vì cần học bốn lớp mới.
+  \item Loại tham số: trọng số tích chập chịu suy giảm trọng số; độ
+        lệch và tham số của chuẩn hóa theo lô (tensor một chiều) thì không, vì
+        phạt các tham số này không giúp chống quá khớp mà chỉ làm sai lệch thang
+        đo của đặc trưng.
+\end{itemize}
+
+Lịch tốc độ học. Tốc độ học được điều chỉnh sau mỗi bước cập nhật
+theo hai giai đoạn: \textit{khởi động} (warmup) tăng tuyến tính từ gần 0 lên
+giá trị đích trong 3 epoch đầu, tránh các bước cập nhật quá lớn khi nhánh phân
+loại mới còn ngẫu nhiên; sau đó giảm theo hàm cosine
+xuống 1\% giá trị đích ở cuối quá trình:
+\begin{equation}
+  \eta(\tau) = \eta_0\left[r + (1 - r)\,\frac{1 + \cos(\pi \tau)}{2}\right],
+  \qquad r = 0{,}01,
+  \label{eq:cosine}
+\end{equation}
+với $\tau \in [0, 1]$ là tiến độ huấn luyện sau giai đoạn khởi động và
+$\eta_0$ là tốc độ học đích của từng nhóm tham số.
+
+Trung bình trượt hàm mũ (EMA). Song song với mô hình đang huấn luyện,
+nhóm duy trì một bản sao có trọng số là trung bình trượt của các trọng số qua
+các bước:
+\begin{equation}
+  \theta^{\text{EMA}}_{t} = d\, \theta^{\text{EMA}}_{t-1} + (1 - d)\, \theta_t,
+  \qquad d = 0{,}9999,
+  \label{eq:ema}
+\end{equation}
+trong đó hệ số $d$ tăng dần từ 0 lên 0,9999 ở các bước đầu (theo cài đặt
+\texttt{ModelEMA} của Ultralytics). Mô hình EMA dao động ít hơn mô hình đang huấn luyện và
+thường tổng quát hóa tốt hơn, nên được dùng để đánh giá trên tập valid, lưu
+lại và dùng cho suy luận.
+
+Các kỹ thuật ổn định khác. Chuẩn của vectơ gradient được cắt ở mức
+tối đa 10 để tránh bùng nổ gradient. Mô hình được đánh giá trên tập valid sau
+mỗi epoch; mô hình có mAP50-95 trên valid cao nhất được lưu lại. Quá trình
+huấn luyện \textit{dừng sớm} nếu mAP50-95 trên valid không tăng trong 20 epoch
+liên tiếp (không xét trong 10 epoch đầu, khi tốc độ học còn đang khởi động).
+Hạt giống ngẫu nhiên được cố định bằng 0 để có thể chạy lại thí nghiệm.
+
+\subsection{Huấn luyện phân tán và độ chính xác hỗn hợp}
+
+Mô hình được huấn luyện song song trên 2 GPU NVIDIA T4 của Kaggle bằng
+\texttt{DistributedDataParallel} (DDP) của PyTorch: mỗi GPU giữ một bản sao mô
+hình, xử lý 16 ảnh của lô (tổng 32 ảnh mỗi bước), sau lan truyền ngược gradient
+của hai GPU được lấy trung bình (\textit{all-reduce}) nên các bản sao luôn có
+trọng số giống nhau. Phần lớn phép tính được thực hiện ở dạng số thực 16 bit
+(AMP) trong khi bản chính của trọng số vẫn ở dạng 32 bit; hàm mất mát được nhân
+với một hệ số lớn (\texttt{GradScaler}) để gradient nhỏ không bị làm tròn về 0.
+Hai kỹ thuật này giúp tăng tốc và giảm bộ nhớ trên GPU T4.
+
+\subsection{Khởi tạo trọng số và siêu tham số}
+\label{sec:sieuthamso}
+
+Khởi tạo mô hình. Kiến trúc YOLOv8m được dựng với số lớp
+$C = 4$. Các tensor trọng số trong tệp \texttt{yolov8m.pt} có cùng tên và cùng
+kích thước được chép sang: 469 trên 475 tensor. Sáu tensor còn lại là trọng số
+và độ lệch của tầng tích chập $1 \times 1$ cuối cùng ở nhánh phân loại tại ba mức
+P3, P4, P5, vốn có 80 kênh đầu ra ở mô hình huấn luyện sẵn trên COCO nhưng chỉ cần 4 kênh ở mô hình
+mới; các tensor này được khởi tạo mới. Như vậy gần như toàn bộ tri thức của mô
+hình gốc được giữ lại, chỉ phần ``đọc ra tên lớp'' phải học lại.
+
+Mô hình YOLO11m được khởi tạo theo cùng cách từ tệp \texttt{yolo11m.pt}:
+643 trên 649 tensor được chép sang, sáu tensor của tầng phân loại cuối được
+khởi tạo mới.
+
+Siêu tham số. Các siêu tham số huấn luyện YOLOv8m và YOLO11m được tổng hợp trong
+Bảng~\ref{tab:cauhinh}. Hai mô hình dùng chung toàn bộ các giá trị này để kết
+quả so sánh được với nhau, chỉ khác nhau ở kiến trúc.
+
+\begin{table}[H]
+  \centering
+  \caption{Siêu tham số huấn luyện mô hình YOLOv8m và YOLO11m}
+  \label{tab:cauhinh}
+  \setstretch{1.1}
+  \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.4cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Nhóm} & \textbf{Giá trị} \\ \hline
+    Mô hình & \texttt{yolov8m.yaml} hoặc \texttt{yolo11m.yaml}, 4 lớp, khởi tạo từ trọng số COCO tương ứng; không đóng băng tầng nào \\ \hline
+    Dữ liệu & Ảnh $640 \times 640$; lô 16 ảnh/GPU $\times$ 2 GPU = 32 ảnh/bước \\ \hline
+    Thời lượng & Tối đa 100 epoch; dừng sớm sau 20 epoch không cải thiện mAP50-95 trên valid (không xét 10 epoch đầu) \\ \hline
+    Bộ tối ưu & AdamW, $\beta = (0{,}937;\ 0{,}999)$; weight decay $5 \times 10^{-4}$ (trừ bias và tham số BN) \\ \hline
+    Tốc độ học & Xương sống $10^{-4}$, cổ + đầu $10^{-3}$; khởi động tuyến tính 3 epoch, sau đó cosine xuống 1\% \\ \hline
+    Ổn định & EMA $d = 0{,}9999$; cắt chuẩn gradient ở 10; AMP; hạt giống ngẫu nhiên 0 \\ \hline
+    Tăng cường & Co giãn 0,5; tịnh tiến 0,1; HSV (0,015; 0,7; 0,4); lật ngang 0,5; không dùng mosaic \\ \hline
+    Tăng cường đêm & Xác suất biến đổi ban đêm $p = 0{,}35$; ảnh đêm còn 18--30\% độ sáng gốc \\ \hline
+    Hàm mất mát & $\lambda_{\text{box}} = 7{,}5$; $\lambda_{\text{cls}} = 0{,}5$; $\lambda_{\text{dfl}} = 1{,}5$ \\ \hline
+    Hậu xử lý & Tính mAP: độ tin cậy $\geq 0{,}001$, NMS IoU 0,7, tối đa 100 khung/ảnh; ma trận nhầm lẫn: độ tin cậy $\geq 0{,}25$ \\ \hline
+    Phần cứng & Kaggle, 2 $\times$ NVIDIA T4 (16 GB), DDP qua \texttt{torchrun} \\ \hline
+  \end{tabularx}
+\end{table}
+
+% ---------------------------------------------------------------------
+\section{Phương pháp học máy truyền thống HOG + SVM}
+\label{sec:hogsvm}
+
+Để đo lợi ích của học sâu so với học máy truyền thống trên cùng dữ liệu, nhóm
+cài đặt thêm một bộ phát hiện theo phương pháp của Dalal và
+Triggs~\cite{dalal2005}: đặc trưng HOG, bộ phân loại SVM tuyến tính và cửa sổ
+trượt. Đây là phương pháp kinh điển nhất của nhóm dựa trên đặc trưng thủ công
+(mục~\ref{sec:lichsu}).
+
+\subsection{Kiến trúc bộ phát hiện}
+
+Quy trình phát hiện được mô tả trong Hình~\ref{fig:hogsvm}: ảnh được thu phóng
+thành nhiều tầng (kim tự tháp ảnh); trên mỗi tầng, đặc trưng HOG được tính một
+lần cho toàn ảnh, các cửa sổ kích thước cố định trượt trên lưới đặc trưng và
+được SVM chấm điểm; các cửa sổ điểm cao được hiệu chỉnh khung và lọc trùng bằng
+NMS.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[font=\small,
+      buoc/.style={draw,rounded corners=3pt,fill=black!5,align=center,minimum height=1.15cm,text width=2.9cm},
+      mui/.style={-{Stealth[length=2.3mm]},thick}]
+    \node[buoc,fill=black!12] (in) at (0,0) {Ảnh đầu vào\\$640 \times 640$};
+    \node[buoc] (pyr) at (3.6,0) {Kim tự tháp ảnh\\19 tầng tỉ lệ};
+    \node[buoc] (hog) at (7.2,0) {Đặc trưng HOG\\(mỗi tầng một lần)};
+    \node[buoc,fill=orange!10] (svm) at (10.8,0) {Cửa sổ trượt\\$\times$ 6 SVM};
+    \node[buoc] (reg) at (10.8,-2.0) {Hồi quy\\khung bao};
+    \node[buoc] (nms) at (7.2,-2.0) {NMS theo lớp\\(IoU 0,45)};
+    \node[buoc,fill=green!10] (out) at (3.6,-2.0) {Khung bao, lớp\\và điểm SVM};
+    \draw[mui] (in)--(pyr); \draw[mui] (pyr)--(hog); \draw[mui] (hog)--(svm);
+    \draw[mui] (svm)--(reg); \draw[mui] (reg)--(nms); \draw[mui] (nms)--(out);
+  \end{tikzpicture}
+  \caption{Quy trình phát hiện phương tiện bằng HOG + SVM}
+  \label{fig:hogsvm}
+\end{figure}
+
+Đặc trưng HOG. HOG (Histogram of Oriented Gradients) mô tả phân bố hướng
+cạnh trong từng vùng nhỏ của ảnh~\cite{dalal2005}. Tại mỗi điểm ảnh, độ lớn
+$m = \sqrt{g_x^2 + g_y^2}$ và hướng $\theta = \arctan(g_y / g_x)$ của gradient
+được tính bằng sai phân trung tâm. Ảnh được chia thành các ô $8 \times 8$ điểm
+ảnh; trong mỗi ô, độ lớn gradient được cộng dồn vào 9 ngăn hướng ($0$--$180^\circ$,
+mỗi ngăn $20^\circ$). Bốn ô kề nhau tạo thành một khối 36 chiều, được chuẩn hóa
+L2-Hys để giảm ảnh hưởng của độ sáng và độ tương phản. Vectơ đặc trưng của một
+cửa sổ là nối tiếp các khối trong cửa sổ. HOG mô tả đường viền của thân xe,
+bánh xe, người lái (Hình~\ref{fig:hogvis}), là thông tin chính để nhận ra
+phương tiện, và ít phụ thuộc vào màu sơn.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{ch2_hog_vis.png}
+  \caption{Cửa sổ của ba phương tiện và đặc trưng HOG tương ứng (mỗi ô
+  $8 \times 8$ điểm ảnh vẽ 9 hướng gradient, độ sáng thể hiện độ lớn)}
+  \label{fig:hogvis}
+\end{figure}
+
+Các thành phần cửa sổ. Một cửa sổ cố định chỉ khớp với vật thể có tỉ lệ
+rộng/cao gần với nó, trong khi ô tô nhìn từ phía trước có khung đứng còn nhìn từ
+bên hông có khung nằm ngang. Vì vậy, tương tự ý tưởng các thành phần của
+mô hình DPM, mỗi lớp có một hoặc hai cửa sổ theo tỉ lệ khung
+phổ biến của lớp đó: ô tô và xe buýt mỗi lớp hai cửa sổ (đứng và ngang), xe máy
+và xe tải mỗi lớp một, tổng cộng 6 cửa sổ, chẳng hạn $24 \times 80$ điểm ảnh cho xe
+máy và $40 \times 88$ điểm ảnh cho ô tô dạng đứng. Mỗi cửa sổ có một SVM riêng.
+
+\subsection{Huấn luyện}
+
+\begin{itemize}
+  \item Mẫu huấn luyện. Mẫu dương là các khung nhãn cắt ra và đưa về
+        kích thước cửa sổ (kèm bản lật ngang; lớp xe buýt ít mẫu được thêm các
+        bản dịch chuyển nhẹ). Mẫu âm là các vùng nền ngẫu nhiên và các phương
+        tiện thuộc lớp khác.
+  \item SVM tuyến tính. Mỗi cửa sổ có một SVM cho
+        điểm $f(\mathbf{x}) = \mathbf{w}^\top \mathbf{x} + b$, học bằng cách cực
+        tiểu hóa hàm mất mát hinge bình phương:
+        \begin{equation}
+          \min_{\mathbf{w}, b}\ \frac{1}{2}\lVert \mathbf{w} \rVert^2
+          + C \sum_{i} c_{y_i} \max\!\big(0,\ 1 - y_i f(\mathbf{x}_i)\big)^2,
+          \label{eq:svm}
+        \end{equation}
+        với $y_i \in \{+1, -1\}$, $C = 0{,}01$; mẫu dương có trọng số
+        $c_{+1} = \sqrt{N_-/N_+}$ để bù cho số mẫu âm lớn hơn nhiều lần.
+  \item Khai thác mẫu âm khó. Sau lần huấn luyện đầu, bộ phát hiện được
+        chạy trên 600 ảnh train; các vùng nền bị chấm điểm cao được thêm vào tập
+        mẫu âm rồi huấn luyện lại SVM. Quá trình này lặp lại hai vòng.
+  \item Hồi quy khung bao. Vì cửa sổ có hình dạng cố định và dịch theo
+        bước 8 điểm ảnh, mỗi cửa sổ có thêm một mô hình hồi quy Ridge dự đoán độ
+        lệch tâm và tỉ lệ rộng, cao giữa cửa sổ và khung thật (tương tự
+        R-CNN), giúp khung khít hơn.
+\end{itemize}
+
+\subsection{Phát hiện và siêu tham số}
+
+Khi phát hiện, ảnh được thu phóng với 19 tỉ lệ từ 2,0 xuống 0,16 để bắt được
+phương tiện từ khoảng 20 tới hơn 400 điểm ảnh. Điểm SVM của mọi cửa sổ trên một
+tầng được tính bằng một phép tích chập giữa lưới đặc trưng HOG và vectơ trọng
+số; các cửa sổ có điểm lớn hơn $-1$ được hiệu chỉnh khung, lọc trùng bằng NMS
+theo từng lớp (ngưỡng IoU 0,45) và giữ tối đa 100 khung mỗi ảnh. Để tăng tốc,
+nhóm cài đặt phép tính HOG và chấm điểm bằng PyTorch trên GPU, cho kết quả trùng
+với thư viện scikit-image. Các siêu tham số chính được tóm tắt trong
+Bảng~\ref{tab:hogsvmcfg}. Toàn bộ bộ phát hiện chỉ có 46.260 tham số, nhỏ hơn
+khoảng 560 lần so với YOLOv8m.
+
+\begin{table}[H]
+  \centering
+  \caption{Siêu tham số của bộ phát hiện HOG + SVM}
+  \label{tab:hogsvmcfg}
+  \setstretch{1.1}
+  \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.6cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Nhóm} & \textbf{Giá trị} \\ \hline
+    Đặc trưng HOG & Ô $8 \times 8$; khối $2 \times 2$ ô; 9 hướng; chuẩn hóa L2-Hys \\ \hline
+    Cửa sổ & 6 cửa sổ theo lớp và dạng khung; thêm 12,5\% ngữ cảnh mỗi bên \\ \hline
+    SVM & Hinge bình phương, $C = 0{,}01$; trọng số mẫu dương $\sqrt{N_-/N_+}$ \\ \hline
+    Mẫu âm khó & 2 vòng, 600 ảnh mỗi vòng \\ \hline
+    Phát hiện & 19 tỉ lệ (2,0 -- 0,16); ngưỡng điểm $-1$; NMS IoU 0,45; tối đa 100 khung/ảnh \\ \hline
+  \end{tabularx}
+\end{table}

@@ -1,0 +1,17 @@
+2026-11-13 02:30:58 | INFO     | __main__:1067 - ++++++++++++++++++++ CONFIG ++++++++++++++++++++
+2026-11-13 02:30:58 | INFO     | __main__:1159 - world_size=2 device=cuda:1 amp=True run_dir=/kaggle/working/runs/20261113_0930_yolov8m_night35
+2026-11-13 02:30:58 | DEBUG    | __main__:1160 - [Rank 1] local_rank=1 device=cuda:1
+2026-11-13 02:30:58 | INFO     | __main__:1067 - ++++++++++++++++++++ PREPROCESSING DATA ++++++++++++++++++++
+2026-11-13 02:31:00 | INFO     | __main__:1067 - ++++++++++++++++++++ DATA ++++++++++++++++++++
+2026-11-13 02:31:02 | INFO     | __main__:1175 - train: 1235 ảnh, 38 batch/GPU | val: 156 ảnh, 5 batch/GPU | test: 156 ảnh, 10 batch/GPU
+2026-11-13 02:31:02 | INFO     | __main__:1177 - Mất cân bằng lớp (trọng số nghịch tần suất, càng lớn càng hiếm): car=0.37, motorcycle=0.47, truck=0.59, bus=2.58
+2026-11-13 02:31:02 | INFO     | __main__:1067 - ++++++++++++++++++++ MODEL ++++++++++++++++++++
+2026-11-13 02:31:03 | INFO     | __main__:545 - Pretrained yolov8m.pt: chép 469/475 tensor (phần còn lại: lớp phân loại khác số lớp, khởi tạo mới)
+2026-11-13 02:31:03 | INFO     | __main__:558 - Model yolov8m.yaml: 25.86M tham số, train được 25.86M (freeze_backbone=False)
+2026-11-13 02:31:03 | DEBUG    | __main__:850 - param group backbone_decay: 39 tensor, lr=0.0001, wd=0.0005
+2026-11-13 02:31:03 | DEBUG    | __main__:850 - param group backbone_no_decay: 78 tensor, lr=0.0001, wd=0.0
+2026-11-13 02:31:03 | DEBUG    | __main__:850 - param group head_decay: 44 tensor, lr=0.001, wd=0.0005
+2026-11-13 02:31:03 | DEBUG    | __main__:850 - param group head_no_decay: 82 tensor, lr=0.001, wd=0.0
+2026-11-13 02:31:03 | INFO     | __main__:1067 - ++++++++++++++++++++ TRAINING ++++++++++++++++++++
+2026-11-13 03:27:51 | INFO     | __main__:1192 - Xong: best val_map=-inf ở epoch -1
+2026-11-13 03:27:58 | INFO     | __main__:1203 - Kết quả trong /kaggle/working/runs/20261113_0930_yolov8m_night35

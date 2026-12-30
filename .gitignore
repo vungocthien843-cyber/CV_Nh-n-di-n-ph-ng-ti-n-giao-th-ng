@@ -1,0 +1,27 @@
+# Moi truong Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Du lieu: tai rieng theo README
+Data/*
+!Data/DAT_DU_LIEU_VAO_DAY.txt
+
+# Ket qua chay lai, trong so tai ve
+ket_qua_hog/
+last_model.pt
+yolov8*.pt
+yolo11*.pt
+*.zip
+
+# Cau hinh may ca nhan
+.env
+.streamlit/secrets.toml
+.vscode/
+.idea/
+.claude/
+Thumbs.db
+desktop.ini
+.DS_Store

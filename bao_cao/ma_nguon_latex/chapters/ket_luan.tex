@@ -1,0 +1,67 @@
+% !TEX root = ../bao_cao.tex
+% =====================================================================
+%  KẾT LUẬN
+% =====================================================================
+\unnumberedchapter{KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN}
+
+\section*{1. Kết quả đạt được}
+
+Đề tài đã xây dựng và đánh giá hệ thống phát hiện bốn loại phương tiện (ô tô
+con, xe máy, xe tải, xe buýt) trong ảnh camera giao thông Việt Nam trên bộ dữ
+liệu \textit{Vietnamese vehicle} (1.547 ảnh). Các kết quả chính gồm:
+\begin{itemize}
+  \item Về dữ liệu: nhóm thống kê, phân tích bộ dữ liệu, chỉ ra các đặc điểm gây
+        khó cho bài toán (xe máy có khung nhỏ, lớp xe buýt ít mẫu, toàn bộ ảnh
+        là ảnh ban ngày) và phát hiện các cặp ảnh gần trùng giữa các tập. Cách
+        chia train/valid/test mặc định của bộ dữ liệu được giữ nguyên; mọi phép
+        tăng cường, kể cả phép mô phỏng ảnh ban đêm, chỉ áp dụng trên tập train.
+  \item Về phương pháp: nhóm tự xây dựng vòng huấn luyện bằng PyTorch, chạy
+        phân tán trên 2 GPU với độ chính xác hỗn hợp và EMA, dùng chung cho cả
+        hai mô hình YOLOv8m và YOLO11m nên hai mô hình được so sánh trong cùng
+        điều kiện. Nhóm cũng cài đặt phương pháp học máy truyền thống HOG + SVM
+        để làm mốc so sánh.
+  \item Về kết quả: mô hình chính YOLOv8m-VN đạt mAP50-95 0,609 và mAP50 0,902
+        trên tập test, vượt các mức mong muốn về độ chính xác đặt ra ở
+        Bảng~\ref{tab:muctieu}. YOLO11m-VN đạt 0,597 và 0,898, gần tương đương
+        nhưng có ít hơn khoảng 22\% tham số. Cả hai mô hình vượt xa HOG + SVM
+        (mAP50-95 0,136); riêng lớp xe máy, AP50-95 tăng từ 0,177 lên 0,400.
+  \item Về phân tích: xe máy là lớp khó nhất do khung nhỏ; lỗi chủ yếu của mô
+        hình là báo nhầm và bỏ sót xe nhỏ ở xa, còn nhầm lẫn giữa các lớp rất
+        ít. YOLOv8m-VN có Recall cao hơn, YOLO11m-VN có Precision cao hơn.
+  \item Về ứng dụng: nhóm xây dựng chương trình demo bằng Streamlit cho phép
+        chạy hai mô hình trên ảnh của tập test, ảnh tải lên và video, kèm theo
+        vết và đếm số xe theo lớp bằng ByteTrack.
+\end{itemize}
+
+\section*{2. Hạn chế}
+
+\begin{itemize}
+  \item Tập test nhỏ (156 ảnh, lớp xe buýt chỉ có 46 khung) và có một số ảnh gần
+        trùng với tập train, nên kết quả từng lớp có thể dao động và cao hơn
+        thực tế một chút.
+  \item Mỗi mô hình chỉ được huấn luyện một lần và siêu tham số của YOLO11m chưa
+        được tinh chỉnh riêng, nên chênh lệch nhỏ giữa YOLOv8m-VN và YOLO11m-VN
+        chưa đủ để kết luận mô hình nào tốt hơn.
+  \item Bộ dữ liệu chỉ có ảnh ban ngày. Phép tăng cường ban đêm mới là ảnh mô
+        phỏng, hiệu quả của nó trên ảnh đêm thật chưa được kiểm chứng.
+  \item Xe máy nhỏ ở xa vẫn là điểm yếu (AP50-95 lớp xe máy 0,400, thấp nhất
+        trong bốn lớp).
+  \item Tốc độ suy luận mới được đo trên CPU; mục tiêu xử lý thời gian thực trên
+        GPU chưa được đánh giá. Chức năng theo vết và đếm xe trên video mới dừng
+        ở mức minh họa, chưa được đánh giá định lượng.
+\end{itemize}
+
+\section*{3. Hướng phát triển}
+
+\begin{itemize}
+  \item Thu thập và gán nhãn ảnh giao thông ban đêm thật để đánh giá mô hình
+        trong điều kiện thiếu sáng và kiểm chứng hiệu quả của phép tăng cường
+        ban đêm.
+  \item Cải thiện khả năng phát hiện xe máy nhỏ: tăng kích thước ảnh đầu vào
+        (ví dụ $960 \times 960$) và thử phép tăng cường mosaic.
+  \item Bổ sung dữ liệu cho lớp xe buýt và thử trọng số lớp để giảm mất cân bằng.
+  \item Huấn luyện mỗi mô hình với nhiều hạt giống ngẫu nhiên và tinh chỉnh siêu
+        tham số riêng cho YOLO11m để so sánh hai thế hệ chắc chắn hơn.
+  \item Đo tốc độ trên GPU, xuất mô hình sang ONNX hoặc TensorRT để triển khai,
+        và đánh giá định lượng bài toán theo vết, đếm xe trên video có nhãn.
+\end{itemize}

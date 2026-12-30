@@ -1,0 +1,108 @@
+% !TEX root = ../bao_cao.tex
+% =====================================================================
+%  PHỤ LỤC
+% =====================================================================
+\chapter{Hướng dẫn cài đặt và chạy chương trình}
+\label{pl:huongdan}
+\section*{1. Huấn luyện mô hình trên Kaggle}
+
+Mỗi mô hình có một notebook riêng: \texttt{yolov8m\_vn\_night.ipynb} cho
+YOLOv8m và \texttt{yolo11m\_vn\_night.ipynb} cho YOLO11m. Các bước thực hiện:
+\begin{enumerate}
+  \item Tạo notebook trên Kaggle, bật bộ tăng tốc \textit{GPU T4 $\times$ 2} và
+        thêm bộ dữ liệu \textit{Vietnamese vehicle} (định dạng YOLOv8) vào mục
+        \textit{Input}.
+  \item Chạy lần lượt các ô của notebook. Các ô đánh dấu \texttt{\%\%writefile}
+        ghép 13 khối mã thành tệp \texttt{train\_ddp.py}; nếu đường dẫn dữ liệu
+        khác, sửa biến \texttt{DATA\_ROOT}.
+  \item Chạy thử nhanh (2 epoch, mỗi epoch 5 batch) để kiểm tra mã và bộ nhớ:
+{\footnotesize
+\begin{verbatim}
+!torchrun --standalone --nproc_per_node=2 train_ddp.py {M_ARGS} \
+    --epochs 2 --max-steps-per-epoch 5 \
+    --compare-baseline 0 --run-name smoke
+\end{verbatim}
+}
+  \item Huấn luyện chính thức, ví dụ với YOLO11m:
+{\footnotesize
+\begin{verbatim}
+M_ARGS = '--data-root "<DATA_ROOT>" --arch yolo11m.yaml
+          --pretrained yolo11m.pt --night-prob 0.35'
+!torchrun --standalone --nproc_per_node=2 train_ddp.py {M_ARGS} \
+    --batch-size 16 --compare-baseline 0 --run-name yolo11m_night35
+\end{verbatim}
+}
+        Với YOLOv8m, thay \texttt{yolo11m} bằng \texttt{yolov8m}. Nếu thiếu bộ
+        nhớ GPU, dùng \texttt{--batch-size 8 --grad-accum 2} (tổng batch không
+        đổi).
+  \item Sau khi huấn luyện, script tự chấm trên tập test gốc và ghi kết quả vào
+        thư mục \texttt{runs/<thời gian>\_<tên>/}: trọng số tốt nhất
+        (\texttt{best\_model/model.pt}), cấu hình (\texttt{config.json}), nhật ký,
+        biểu đồ huấn luyện và \texttt{test\_results.json}. Ô cuối của notebook
+        nén thư mục này thành tệp \texttt{.zip} để tải về.
+\end{enumerate}
+
+\section*{2. Chạy ứng dụng demo}
+
+Mã nguồn demo nằm trong thư mục \texttt{demo/} của dự án, gồm \texttt{app.py}
+(giao diện Streamlit), \texttt{infer.py} (suy luận, vẽ khung, theo dõi video),
+\texttt{train\_ddp.py} (dùng lại hàm đọc nhãn và hàm mô phỏng ban đêm),
+\texttt{verify\_testset.py} và \texttt{requirements.txt}. Ứng dụng chạy trên CPU
+với Python 3.10 trở lên.
+
+Trọng số của hai mô hình được đọc từ thư mục kết quả huấn luyện, đặt trong thư
+mục gốc của dự án:
+{\footnotesize
+\begin{verbatim}
+yolov8m_night35_result/runs/20261113_0930_yolov8m_night35/
+    best_model/model.pt
+yolo11m_night35_result/runs/20261120_0735_yolo11m_night35/
+    best_model/model.pt
+\end{verbatim}
+}
+Tệp \texttt{yolo11m\_night35\_result.zip} tải từ Kaggle cần được giải nén vào
+thư mục \texttt{yolo11m\_night35\_result/}.
+
+Cài đặt (một lần), trong thư mục gốc của dự án:
+{\footnotesize
+\begin{verbatim}
+python -m venv .venv
+.venv\Scripts\python -m pip install -r demo\requirements.txt
+\end{verbatim}
+}
+
+Chạy ứng dụng:
+{\footnotesize
+\begin{verbatim}
+.venv\Scripts\streamlit run demo\app.py
+\end{verbatim}
+}
+Sau đó mở địa chỉ \texttt{http://localhost:8501} trên trình duyệt.
+
+Để kiểm tra ứng dụng dự đoán giống hệt lúc đánh giá, chạy
+{\footnotesize
+\begin{verbatim}
+.venv\Scripts\python demo\verify_testset.py V8M
+.venv\Scripts\python demo\verify_testset.py Y11M
+\end{verbatim}
+}
+Lệnh này chấm lại toàn bộ tập test bằng hàm dự đoán của ứng dụng; kết quả phải
+khớp với Bảng~\ref{tab:sosanhchinh}.
+
+\chapter{Nhật ký đóng góp của các thành viên}
+\label{pl:nhatky}
+
+\begin{table}[H]
+  \centering
+  \caption{Nhật ký công việc theo tuần}
+  \label{tab:nhatky}
+  \begin{tabularx}{\textwidth}{|>{\centering\arraybackslash}p{1.4cm}|>{\centering\arraybackslash}p{2.4cm}|>{\raggedright\arraybackslash}p{3.6cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Tuần} & \textbf{Ngày} & \textbf{Thành viên} & \textbf{Công việc / commit} \\ \hline
+    \dots & \dots & \svAten & \dots \\ \hline
+    \dots & \dots & \svBten & \dots \\ \hline
+    \dots & \dots & \svCten & \dots \\ \hline
+    \dots & \dots & \svDten & \dots \\ \hline
+    \dots & \dots & \svEten & \dots \\ \hline
+  \end{tabularx}
+\end{table}

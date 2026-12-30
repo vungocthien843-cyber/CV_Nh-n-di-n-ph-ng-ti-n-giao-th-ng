@@ -1,0 +1,444 @@
+% !TEX program = xelatex
+% =====================================================================
+%  BÁO CÁO: NHẬN DIỆN PHƯƠNG TIỆN GIAO THÔNG VIỆT NAM VỚI YOLOv8
+%  Dựa trên mẫu báo cáo học phần Học máy - Nguyễn Tuấn Anh (ICTU)
+%  ---------------------------------------------------------------------
+%  Biên dịch bằng XeLaTeX, chạy 2 lần để cập nhật mục lục.
+%  Overleaf: Menu > Compiler > XeLaTeX.   Máy: latexmk -xelatex bao_cao.tex
+%  Mỗi chương nằm trong thư mục chapters/, hình trong images/.
+% =====================================================================
+\documentclass[12pt,a4paper,oneside]{report}
+
+% Cỡ chữ thân bài 13pt (theo quy định trình bày của bộ môn)
+\makeatletter
+\renewcommand\normalsize{%
+  \@setfontsize\normalsize{13pt}{15.6pt}%
+  \abovedisplayskip 12pt plus3pt minus7pt
+  \belowdisplayskip \abovedisplayskip
+  \abovedisplayshortskip 0pt plus3pt
+  \belowdisplayshortskip 6.5pt plus3.5pt minus3pt}
+\normalsize
+\makeatother
+
+% =====================================================================
+%  (A) THÔNG TIN BÁO CÁO - SINH VIÊN SỬA TẠI ĐÂY
+% =====================================================================
+\newcommand{\truong}{TRƯỜNG ĐẠI HỌC CÔNG NGHỆ THÔNG TIN VÀ TRUYỀN THÔNG}
+\newcommand{\khoa}{KHOA CÔNG NGHỆ THÔNG TIN}
+\newcommand{\loaibaocao}{BÁO CÁO TIỂU LUẬN}
+\newcommand{\hocphan}{Thị giác máy tính}
+\newcommand{\lophocphan}{KHMT K22A}
+\newcommand{\hocky}{Học kỳ 1, năm học 2026--2027}
+\newcommand{\tendetai}{NHẬN DIỆN PHƯƠNG TIỆN GIAO THÔNG}
+\newcommand{\tenbaitoan}{nhận diện phương tiện giao thông}
+\newcommand{\giangvien}{TS. Nguyễn Thị Thanh Nhàn}
+\newcommand{\nhom}{Nhóm 02}
+\newcommand{\svAten}{Vũ Ngọc Thiện}             % trưởng nhóm
+\newcommand{\svAma}{DTC22xxxxxxxx}
+\newcommand{\svBten}{Trần Đặng Vương Quốc Long}
+\newcommand{\svBma}{DTC22xxxxxxxx}
+\newcommand{\svCten}{Lê Đình Trung}
+\newcommand{\svCma}{DTC22xxxxxxxx}
+\newcommand{\svDten}{Nguyễn Văn Chỉnh}
+\newcommand{\svDma}{DTC22xxxxxxxx}
+\newcommand{\svEten}{Nguyễn Văn Minh}
+\newcommand{\svEma}{DTC22xxxxxxxx}
+\newcommand{\diadiem}{Thái Nguyên}
+\newcommand{\thoigian}{tháng 12 năm 2026}
+
+% ---------------- Trang giấy & phông chữ ----------------
+\usepackage[a4paper,left=3cm,right=2cm,top=2.5cm,bottom=2.5cm,
+            headheight=16pt,headsep=0.8cm]{geometry}
+\usepackage{fontspec}
+% Dùng Times New Roman / Consolas nếu máy có, nếu không dùng phông tương đương
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{Liberation Serif}}
+\IfFontExistsTF{Consolas}{\setmonofont{Consolas}[Scale=0.9]}{\setmonofont{Liberation Mono}[Scale=0.88]}
+\usepackage[vietnamese]{babel}
+\usepackage{setspace}
+\setstretch{1.3}
+\setlength{\parindent}{1cm}
+\setlength{\parskip}{6pt}
+\usepackage{indentfirst}
+
+% ---------------- Gói hỗ trợ ----------------
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\graphicspath{{images/}}
+\usepackage{float}
+\usepackage{array,booktabs,tabularx,multirow}
+\renewcommand{\arraystretch}{1.25}
+\usepackage[table]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,fit,backgrounds}
+\usepackage{caption}
+\captionsetup{labelsep=period,labelfont=bf,font=normalsize,skip=6pt}
+\captionsetup[table]{position=top}
+\usepackage{titlesec}
+\usepackage{titletoc}
+\usepackage[nottoc]{tocbibind}   % đưa danh mục hình, bảng, TLTK vào mục lục
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=1.6cm}
+\usepackage{listings}
+\usepackage{needspace}
+\usepackage{url}
+\usepackage{siunitx}
+\sisetup{output-decimal-marker={,},group-separator={.},group-minimum-digits=4}
+\usepackage{subcaption}
+\usepackage{cite}                % gộp trích dẫn: [4-6], [2, 4-6]
+\usepackage{fancyhdr}
+\usepackage[unicode]{hyperref}
+\hypersetup{
+  hidelinks,
+  pdftitle={\tendetai},
+  pdfauthor={\svAten, \svBten, \svCten, \svDten, \svEten},
+  pdfsubject={\loaibaocao\ học phần \hocphan},
+  bookmarksnumbered=true,   % bookmark có số thứ tự chương, mục
+  bookmarksopen=true,
+  bookmarksopenlevel=0,
+}
+% Bookmark dạng "Chương 1. Tên chương", "1.1. Tên mục", "Phụ lục A. ..."
+\newcommand{\bmchapname}{Chương}
+\makeatletter
+\newcommand*{\bm@prefix}{}
+\let\bm@orig@writebookmark\Hy@writebookmark
+\renewcommand*{\Hy@writebookmark}[5]{%
+  \ifnum#4=0 \def\bm@prefix{\bmchapname\space}\else\def\bm@prefix{}\fi
+  \bm@orig@writebookmark{#1}{#2}{#3}{#4}{#5}}
+\renewcommand*{\Hy@numberline}[1]{\bm@prefix#1. }
+\makeatother
+
+% ---------------- Màu & định dạng mã nguồn ----------------
+\definecolor{codebg}{RGB}{247,247,247}
+\definecolor{codekw}{RGB}{0,51,153}
+\definecolor{codecm}{RGB}{0,128,0}
+\definecolor{codestr}{RGB}{163,21,21}
+\definecolor{guide}{RGB}{110,110,110}
+\lstdefinestyle{python}{
+  language=Python,
+  basicstyle=\ttfamily\small\setstretch{1.0},
+  backgroundcolor=\color{codebg},
+  keywordstyle=\color{codekw}\bfseries,
+  commentstyle=\color{codecm}\itshape,
+  stringstyle=\color{codestr},
+  numbers=left, numberstyle=\tiny\color{guide}, numbersep=8pt,
+  frame=single, rulecolor=\color{black!25},
+  breaklines=true, showstringspaces=false, tabsize=4,
+  xleftmargin=1.2em, framexleftmargin=1.2em,
+  aboveskip=8pt, belowskip=8pt, columns=fullflexible, keepspaces=true,
+}
+\lstset{style=python}
+\renewcommand{\lstlistingname}{Đoạn mã}
+\renewcommand{\lstlistlistingname}{DANH MỤC ĐOẠN MÃ}
+
+% ---------------- Tên gọi tiếng Việt ----------------
+\addto\captionsvietnamese{%
+  \renewcommand{\contentsname}{MỤC LỤC}%
+  \renewcommand{\listfigurename}{DANH MỤC HÌNH ẢNH}%
+  \renewcommand{\listtablename}{DANH MỤC BẢNG}%
+  \renewcommand{\bibname}{TÀI LIỆU THAM KHẢO}%
+  \renewcommand{\figurename}{Hình}%
+  \renewcommand{\tablename}{Bảng}%
+  \renewcommand{\chaptername}{Chương}%
+  \renewcommand{\appendixname}{Phụ lục}%
+}
+
+% ---------------- Đầu trang & chân trang ----------------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\itshape Báo cáo tiểu luận học phần \hocphan}
+\fancyhead[R]{\small\itshape\nouppercase{\leftmark}}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\chaptermark}[1]{\markboth{\chaptertitlename~\thechapter. #1}{}}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+% ---------------- Định dạng tiêu đề ----------------
+% Chương: "CHƯƠNG 1" + tên chương in hoa - 14pt, đậm, căn giữa
+\titleformat{\chapter}[display]
+  {\filcenter\bfseries\fontsize{14}{18}\selectfont}
+  {\MakeUppercase{\chaptertitlename}~\thechapter}{4pt}{\MakeUppercase}
+\titlespacing*{\chapter}{0pt}{0pt}{18pt}
+% Mục cấp 2: "1.1. Giới thiệu" - 14pt, đậm
+\titleformat{\section}
+  {\bfseries\fontsize{14}{18}\selectfont}{\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{12pt}{6pt}
+% Mục cấp 3: "1.1.1. Mục" - 13pt, đậm
+\titleformat{\subsection}
+  {\bfseries\fontsize{13}{17}\selectfont}{\thesubsection.}{0.5em}{}
+\titlespacing*{\subsection}{0pt}{10pt}{6pt}
+% Mục cấp 4: "1.1.1.1. Mục" - 13pt, đậm nghiêng
+\setcounter{secnumdepth}{3}
+\titleformat{\subsubsection}
+  {\bfseries\itshape\fontsize{13}{17}\selectfont}{\thesubsubsection.}{0.5em}{}
+\titlespacing*{\subsubsection}{0pt}{8pt}{4pt}
+
+% ---------------- Mục lục & danh mục ----------------
+\setcounter{tocdepth}{2}
+\newcommand{\tocchapname}{Chương}
+\titlecontents{chapter}[0pt]{\addvspace{6pt}\bfseries}
+  {\tocchapname~\thecontentslabel.\enspace}{}{\titlerule*[0.6pc]{.}\contentspage}
+\titlecontents{section}[1.5em]{}
+  {\thecontentslabel.\enspace}{}{\titlerule*[0.6pc]{.}\contentspage}
+\titlecontents{subsection}[3em]{}
+  {\thecontentslabel.\enspace}{}{\titlerule*[0.6pc]{.}\contentspage}
+\titlecontents{figure}[0pt]{}
+  {\figurename~\thecontentslabel.\enspace}{}{\titlerule*[0.6pc]{.}\contentspage}
+\titlecontents{table}[0pt]{}
+  {\tablename~\thecontentslabel.\enspace}{}{\titlerule*[0.6pc]{.}\contentspage}
+
+% ---------------- Lệnh tiện ích ----------------
+% Chương không đánh số (Mở đầu, Kết luận...) vẫn có trong mục lục và đầu trang
+\newcommand{\unnumberedchapter}[1]{%
+  \chapter*{#1}\phantomsection\addcontentsline{toc}{chapter}{#1}\markboth{#1}{}}
+% Ghi chú hướng dẫn (xóa khi viết xong)
+\newcommand{\huongdan}[1]{{\color{guide}\itshape [Hướng dẫn: #1]}}
+% Khung giữ chỗ cho hình: \khunghinh{rộng}{cao}{nội dung}
+\newcommand{\khunghinh}[3]{%
+  \begin{tikzpicture}
+    \draw[dashed,thick,black!40,fill=black!3] (0,0) rectangle (#1,#2);
+    \node[text width=0.8*#1,align=center,font=\itshape\color{guide}]
+      at ($(0,0)!0.5!(#1,#2)$) {#3};
+  \end{tikzpicture}}
+% Dòng chấm để viết tay
+\newcommand{\dongcham}[1]{\par\noindent\foreach \i in {1,...,#1}{\makebox[\linewidth]{\dotfill}\\[4pt]}}
+
+% =====================================================================
+\setlength{\emergencystretch}{2em}
+\begin{document}
+
+% =====================================================================
+%  TRANG BÌA
+% =====================================================================
+\begin{titlepage}
+  \begin{tikzpicture}[remember picture,overlay]
+    \draw[line width=2.2pt]
+      ($(current page.north west)+(2.4cm,-1.6cm)$) rectangle
+      ($(current page.south east)+(-1.4cm,1.6cm)$);
+    \draw[line width=0.6pt]
+      ($(current page.north west)+(2.55cm,-1.75cm)$) rectangle
+      ($(current page.south east)+(-1.55cm,1.75cm)$);
+  \end{tikzpicture}\par\vspace*{-\baselineskip}
+  \centering\setstretch{1.2}
+  {\fontsize{13}{18}\selectfont\bfseries \truong\par}
+  {\fontsize{14}{18}\selectfont\bfseries \khoa\par}
+  \vspace{2pt}\rule{0.35\textwidth}{0.8pt}\par
+  \vspace{0.9cm}
+  \IfFileExists{images/logo.png}
+    {\includegraphics[width=3.2cm]{logo.png}}
+    {\khunghinh{3.2cm}{3.2cm}{Logo\\trường}}\par
+  \vspace{0.9cm}
+  {\fontsize{22}{28}\selectfont\bfseries \loaibaocao\par}
+  \vspace{4pt}
+  {\fontsize{16}{20}\selectfont\bfseries HỌC PHẦN: \MakeUppercase{\hocphan}\par}
+  \vspace{0.9cm}
+  {\fontsize{14}{18}\selectfont ĐỀ TÀI:\par}
+  \vspace{4pt}
+  {\fontsize{18}{26}\selectfont\bfseries \tendetai\par}
+  \vfill
+  \begin{tabular}{@{}l@{\hspace{0.6cm}}l@{}}
+    \textbf{Giảng viên hướng dẫn:} & \giangvien \\
+    \textbf{Lớp học phần:}         & \lophocphan \\
+    \textbf{Nhóm thực hiện:}       & \nhom \\
+                                   & \svAten\ (Trưởng nhóm) \\
+                                   & \svBten \\
+                                   & \svCten \\
+                                   & \svDten \\
+                                   & \svEten \\
+  \end{tabular}\par
+  \vspace{1.2cm}
+  {\bfseries \diadiem, \thoigian\par}
+\end{titlepage}
+
+% =====================================================================
+%  PHẦN ĐẦU (đánh số trang La Mã)
+% =====================================================================
+\pagenumbering{roman}
+\pagestyle{plain}
+
+% ---------------- Nhận xét của giảng viên ----------------
+\chapter*{NHẬN XÉT CỦA GIẢNG VIÊN}
+\noindent\textbf{1. Về hình thức và bố cục báo cáo:}
+\dongcham{3}
+\noindent\textbf{2. Về nội dung và kết quả thực hiện:}
+\dongcham{4}
+\noindent\textbf{3. Về tinh thần, thái độ làm việc của nhóm:}
+\dongcham{2}
+\noindent\textbf{4. Điểm đánh giá:}
+\begin{center}
+  \begin{tabular}{|>{\centering\arraybackslash}p{1.2cm}|p{6cm}|>{\centering\arraybackslash}p{2.4cm}|>{\centering\arraybackslash}p{2.4cm}|}
+    \hline
+    \rowcolor{black!8}\textbf{STT} & \textbf{Họ và tên sinh viên} & \textbf{Điểm số} & \textbf{Điểm chữ} \\ \hline
+    1 & \svAten & & \\ \hline
+    2 & \svBten & & \\ \hline
+    3 & \svCten & & \\ \hline
+    4 & \svDten & & \\ \hline
+    5 & \svEten & & \\ \hline
+  \end{tabular}
+\end{center}
+\vspace{0.3cm}
+\hfill
+\begin{minipage}{0.45\textwidth}
+  \centering
+  \textit{\diadiem, ngày \dots\ tháng \dots\ năm \dots}\\
+  \textbf{Giảng viên}\\
+  \textit{(Ký và ghi rõ họ tên)}\\[1.6cm]
+  \giangvien
+\end{minipage}
+
+% ---------------- Lời cam đoan ----------------
+\unnumberedchapter{LỜI CAM ĐOAN}
+
+Chúng em xin cam đoan báo cáo tiểu luận ``Nhận diện phương tiện giao thông'' là kết quả
+làm việc của nhóm dưới sự hướng dẫn của giảng viên \giangvien. Các số liệu,
+kết quả thực nghiệm trình bày trong báo cáo là trung thực, được tạo ra từ
+mã nguồn của nhóm và có thể chạy lại được. Mọi tài liệu, mã nguồn, dữ liệu
+tham khảo đều được trích dẫn đầy đủ trong danh mục tài liệu tham khảo.
+
+Khai báo sử dụng công cụ AI tạo sinh. Nhóm có sử dụng công cụ Claude
+(Anthropic) để hỗ trợ viết báo cáo: gợi ý bố cục, soạn thảo và chỉnh sửa câu
+chữ, trình bày bằng LaTeX. Toàn bộ nội dung đã được nhóm kiểm tra, đối chiếu
+với mã nguồn và kết quả thực nghiệm; các thành viên chịu trách nhiệm và giải
+thích được mọi nội dung đã nộp.
+
+Nếu phát hiện có bất kỳ sự gian lận nào, chúng em xin hoàn toàn chịu trách
+nhiệm trước giảng viên và nhà trường.
+
+\vspace{0.6cm}
+\hfill
+\begin{minipage}{0.5\textwidth}
+  \centering
+  \textit{\diadiem, ngày \dots\ tháng \dots\ năm \dots}\\
+  \textbf{Đại diện nhóm sinh viên thực hiện}\\
+  \textit{(Ký và ghi rõ họ tên)}\\[2cm]
+  \svAten
+\end{minipage}
+
+% ---------------- Lời cảm ơn ----------------
+\unnumberedchapter{LỜI CẢM ƠN}
+
+Trước tiên, nhóm chúng em xin gửi lời cảm ơn chân thành và sâu sắc nhất tới
+cô \giangvien, giảng viên học phần \hocphan. Trong suốt quá trình học tập và
+thực hiện tiểu luận, cô đã tận tình truyền đạt kiến thức nền tảng về thị giác
+máy tính và học sâu, định hướng đề tài, góp ý cụ thể cho từng giai đoạn thực
+hiện và luôn sẵn sàng giải đáp những thắc mắc của nhóm. Những bài giảng và lời
+nhận xét của cô không chỉ giúp nhóm hoàn thành báo cáo này mà còn là hành trang
+quý báu cho việc học tập và nghiên cứu sau này.
+
+Nhóm cũng xin cảm ơn quý thầy cô Khoa Công nghệ Thông tin, Trường Đại học
+Công nghệ Thông tin và Truyền thông đã tạo điều kiện về môi trường học tập; cảm
+ơn cộng đồng phát triển Ultralytics, PyTorch đã chia sẻ các công cụ mã nguồn
+mở.
+
+Do thời gian và kiến thức còn hạn chế, báo cáo khó tránh khỏi những thiếu sót.
+Nhóm rất mong nhận được ý kiến đóng góp của cô để đề tài được hoàn thiện hơn.
+
+Chúng em xin chân thành cảm ơn!
+
+\vspace{0.4cm}
+\hfill\textit{Nhóm sinh viên thực hiện}
+
+% ---------------- Bảng phân công ----------------
+\unnumberedchapter{BẢNG PHÂN CÔNG NHIỆM VỤ}
+
+\begin{center}
+\setstretch{1.25}
+\renewcommand{\arraystretch}{1.35}
+\begingroup\small
+\begin{tabularx}{\textwidth}{|>{\centering\arraybackslash}p{0.8cm}|>{\raggedright\arraybackslash}p{3.9cm}|>{\raggedright\arraybackslash}X|>{\centering\arraybackslash}p{1.6cm}|}
+  \hline
+  \textbf{STT} & \centering\textbf{Họ và tên} & \centering\arraybackslash\textbf{Nhiệm vụ} & \textbf{Tiến độ} \\ \hline
+  1 & \svAten\newline\textit{(Trưởng nhóm)} &
+    -- Lập kế hoạch, phân công, theo dõi tiến độ\newline
+    -- Xây dựng mã và huấn luyện mô hình YOLOv8\newline
+    -- Thí nghiệm tăng cường ảnh ban đêm\newline
+    -- Tổng hợp, trình bày báo cáo & \\ \hline
+  2 & \svBten &
+    -- Phân tích lỗi, so sánh kết quả các mô hình\newline
+    -- Xây dựng chương trình demo\newline
+    -- Viết hướng dẫn cài đặt và chạy chương trình & \\ \hline
+  3 & \svCten &
+    -- Tìm hiểu bài toán, thu thập dữ liệu\newline
+    -- Tìm hiểu hàm mất mát, hậu xử lý NMS\newline
+    -- Vẽ sơ đồ kiến trúc và quy trình & \\ \hline
+  4 & \svDten &
+    -- Thống kê, phân tích bộ dữ liệu\newline
+    -- Kiểm tra chất lượng dữ liệu\newline
+    -- Tìm hiểu các phương pháp tăng cường dữ liệu & \\ \hline
+  5 & \svEten &
+    -- Tìm hiểu học máy, học sâu, phát hiện đối tượng\newline
+    -- Tổng hợp các công trình liên quan\newline
+    -- Huấn luyện mô hình & \\ \hline
+\end{tabularx}
+\endgroup
+\renewcommand{\arraystretch}{1.25}
+\end{center}
+
+% ---------------- Mục lục, danh mục ----------------
+\begingroup\setstretch{1.1}\tableofcontents\endgroup
+\listoffigures
+\listoftables
+
+% ---------------- Danh mục từ viết tắt ----------------
+\unnumberedchapter{DANH MỤC TỪ VIẾT TẮT}
+
+\begin{center}
+\setstretch{1.1}
+\begin{tabularx}{\textwidth}{|>{\centering\arraybackslash}p{1cm}|p{2.4cm}|X|}
+  \hline
+  \rowcolor{black!8}\textbf{STT} & \textbf{Viết tắt} & \textbf{Ý nghĩa} \\ \hline
+  1  & AMP    & Automatic Mixed Precision -- Huấn luyện độ chính xác hỗn hợp \\ \hline
+  2  & AP     & Average Precision -- Độ chính xác trung bình \\ \hline
+  3  & BCE    & Binary Cross-Entropy -- Entropy chéo nhị phân \\ \hline
+  4  & CIoU   & Complete Intersection over Union \\ \hline
+  5  & CNN    & Convolutional Neural Network -- Mạng nơ-ron tích chập \\ \hline
+  6  & COCO   & Common Objects in Context -- Bộ dữ liệu phát hiện đối tượng \\ \hline
+  7  & CSP    & Cross Stage Partial -- Kết nối từng phần liên tầng \\ \hline
+  8  & DDP    & Distributed Data Parallel -- Huấn luyện song song dữ liệu phân tán \\ \hline
+  9  & DFL    & Distribution Focal Loss -- Hàm mất mát tiêu điểm phân phối \\ \hline
+  10 & EMA    & Exponential Moving Average -- Trung bình trượt hàm mũ \\ \hline
+  11 & FN     & False Negative -- Âm tính giả (bỏ sót) \\ \hline
+  12 & FP     & False Positive -- Dương tính giả (báo nhầm) \\ \hline
+  13 & FPN    & Feature Pyramid Network -- Mạng kim tự tháp đặc trưng \\ \hline
+  14 & FPS    & Frames Per Second -- Số khung hình mỗi giây \\ \hline
+  15 & GPU    & Graphics Processing Unit -- Bộ xử lý đồ họa \\ \hline
+  16 & IoU    & Intersection over Union -- Tỉ lệ giao trên hợp \\ \hline
+  17 & mAP    & mean Average Precision -- Trung bình AP của các lớp \\ \hline
+  18 & NMS    & Non-Maximum Suppression -- Triệt tiêu phi cực đại \\ \hline
+  19 & PAN    & Path Aggregation Network -- Mạng tổng hợp đường dẫn \\ \hline
+  20 & R-CNN  & Region-based CNN -- Mạng tích chập dựa trên vùng \\ \hline
+  21 & SGD    & Stochastic Gradient Descent -- Hạ gradient ngẫu nhiên \\ \hline
+  22 & SPPF   & Spatial Pyramid Pooling -- Fast \\ \hline
+  23 & SSD    & Single Shot MultiBox Detector \\ \hline
+  24 & TP     & True Positive -- Dương tính thật (phát hiện đúng) \\ \hline
+  25 & YOLO   & You Only Look Once \\ \hline
+\end{tabularx}
+\end{center}
+
+% =====================================================================
+%  PHẦN NỘI DUNG (đánh số trang Ả Rập)
+% =====================================================================
+\clearpage
+\pagenumbering{arabic}
+\pagestyle{fancy}
+
+\input{chapters/mo_dau}
+\input{chapters/chuong1}
+\input{chapters/chuong2}
+\input{chapters/chuong3}
+\input{chapters/ket_luan}
+
+% =====================================================================
+%  TÀI LIỆU THAM KHẢO
+% =====================================================================
+\input{chapters/tai_lieu_tham_khao}
+
+% =====================================================================
+%  PHỤ LỤC
+% =====================================================================
+% Phụ lục tạm thời chưa đưa vào báo cáo (nội dung lưu ở chapters/phu_luc.tex)
+% \appendix
+% \renewcommand{\bmchapname}{Phụ lục}
+% \addtocontents{toc}{\protect\renewcommand{\protect\tocchapname}{\appendixname}}
+% \input{chapters/phu_luc}
+
+\end{document}

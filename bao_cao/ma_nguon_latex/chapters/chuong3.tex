@@ -1,0 +1,623 @@
+% !TEX root = ../bao_cao.tex
+% =====================================================================
+%  CHƯƠNG 3. THỰC NGHIỆM VÀ ĐÁNH GIÁ
+% =====================================================================
+\chapter{Đánh giá mô hình và ứng dụng nhận diện phương tiện giao thông}
+\label{chap:thucnghiem}
+
+Chương này trình bày cách bố trí thí nghiệm, các chỉ số và giao thức đánh giá,
+kết quả của hai mô hình YOLOv8m-VN và YOLO11m-VN so với mô hình HOG + SVM
+trên tập test ban ngày, phân tích lỗi và chương trình demo.
+
+% ---------------------------------------------------------------------
+\section{Thiết lập thí nghiệm}
+\label{sec:thietlap}
+
+\subsection{Môi trường thực nghiệm}
+
+Các thí nghiệm được thực hiện trên nền tảng Kaggle Notebook. Cấu hình phần
+cứng và các thư viện phần mềm chính được tóm tắt trong Bảng~\ref{tab:moitruong}.
+Mọi mô hình dùng chung dữ liệu và cách chia tập train/valid/test đã trình bày ở
+mục~\ref{sec:dulieu}; kết quả được báo cáo trên tập test (156 ảnh, 729 khung).
+
+\begin{table}[H]
+  \centering
+  \caption{Môi trường thực nghiệm}
+  \label{tab:moitruong}
+  \setstretch{1.1}
+  \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.3cm}|>{\raggedright\arraybackslash}X|}
+    \hline
+    \textbf{Hạng mục} & \textbf{Cấu hình} \\ \hline
+    \multicolumn{2}{|l|}{\textit{Phần cứng}} \\ \hline
+    Nền tảng & Kaggle Notebook (máy chủ đám mây) \\ \hline
+    GPU & 2 $\times$ NVIDIA Tesla T4, 16 GB bộ nhớ mỗi GPU \\ \hline
+    CPU & 4 nhân \\ \hline
+    \multicolumn{2}{|l|}{\textit{Phần mềm}} \\ \hline
+    Ngôn ngữ & Python \\ \hline
+    Học sâu & PyTorch (huấn luyện phân tán DDP, độ chính xác hỗn hợp AMP); Ultralytics 8.4 (kiến trúc YOLOv8, hàm mất mát, NMS) \\ \hline
+    Học máy & scikit-learn (SVM tuyến tính, hồi quy Ridge) \\ \hline
+    Xử lý ảnh & OpenCV, scikit-image \\ \hline
+    Đánh giá & torchmetrics (\texttt{MeanAveragePrecision}, giao thức COCO) \\ \hline
+  \end{tabularx}
+\end{table}
+
+\subsection{Độ đo đánh giá}
+\label{sec:chiso}
+
+\subsubsection{Tỉ lệ giao trên hợp (IoU)}
+
+Để quyết định một khung dự đoán có ``trúng'' phương tiện hay không, cần đo mức
+độ trùng khớp giữa khung dự đoán $B_p$ và khung nhãn $B_{gt}$. Chỉ số IoU
+(Intersection over Union) được định nghĩa là tỉ lệ giữa diện tích phần giao và
+diện tích phần hợp của hai khung (Hình~\ref{fig:iou}):
+\begin{equation}
+  \mathrm{IoU}(B_p, B_{gt}) = \frac{|B_p \cap B_{gt}|}{|B_p \cup B_{gt}|}
+  = \frac{|B_p \cap B_{gt}|}{|B_p| + |B_{gt}| - |B_p \cap B_{gt}|}.
+  \label{eq:iou}
+\end{equation}
+IoU nhận giá trị trong $[0, 1]$: bằng 1 khi hai khung trùng khít, bằng 0 khi
+hai khung không giao nhau.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{ch3_iou_real.jpg}
+  \caption{Minh họa cách tính IoU trên một ô tô của bộ dữ liệu: phần giao (đỏ)
+  chia cho phần hợp (xanh dương) của khung nhãn và khung dự đoán; IoU = 0,41 chưa
+  đạt ngưỡng 0,5 nên dự đoán này bị tính là sai khi tính mAP50}
+  \label{fig:iou}
+\end{figure}
+
+\subsubsection{Precision, Recall và F1}
+
+Với một ngưỡng IoU $\tau$ cho trước (ví dụ $\tau = 0{,}5$), các dự đoán sau NMS
+của một lớp được sắp xếp theo độ tin cậy giảm dần và lần lượt ghép với khung
+nhãn cùng lớp có IoU lớn nhất chưa được ghép:
+\begin{itemize}
+  \item TP (dương tính thật): dự đoán ghép được với một khung nhãn có
+        IoU $\geq \tau$.
+  \item FP (dương tính giả, báo nhầm): dự đoán không ghép được với
+        khung nhãn nào, hoặc trùng một khung nhãn đã được dự đoán khác ghép.
+  \item FN (âm tính giả, bỏ sót): khung nhãn không được dự đoán nào ghép.
+\end{itemize}
+Bài toán phát hiện đối tượng không có khái niệm TN (âm tính thật), vì số vùng
+nền trong ảnh là vô hạn. Từ đó định nghĩa:
+\begin{equation}
+  \text{Precision} = \frac{TP}{TP+FP},\qquad
+  \text{Recall} = \frac{TP}{TP+FN},\qquad
+  F_1 = \frac{2\cdot\text{Precision}\cdot\text{Recall}}{\text{Precision}+\text{Recall}}.
+  \label{eq:prf}
+\end{equation}
+Precision cho biết trong các phương tiện mô hình báo ra, bao nhiêu phần là
+đúng; Recall cho biết trong các phương tiện thực có, mô hình tìm được bao nhiêu
+phần. Với ứng dụng đếm xe, cả hai đều quan trọng: Precision thấp làm đếm thừa,
+Recall thấp làm đếm thiếu. Hai chỉ số phụ thuộc vào ngưỡng tin cậy: tăng
+ngưỡng thì Precision thường tăng nhưng Recall giảm.
+
+\subsubsection{AP và mAP}
+
+Để đánh giá mô hình không phụ thuộc vào một ngưỡng tin cậy cụ thể, người ta
+thay đổi ngưỡng từ cao xuống thấp và vẽ đường cong Precision -- Recall
+(PR) của từng lớp. Độ chính xác trung bình (Average Precision -- AP)
+là diện tích dưới đường cong PR, sau khi đường cong đã được làm đơn điệu
+giảm. Theo cách tính của COCO~\cite{lin2014coco}, AP được xấp xỉ bằng nội suy
+101 điểm:
+\begin{equation}
+  \mathrm{AP} = \frac{1}{101}\sum_{r \in \{0,\, 0.01,\, \dots,\, 1\}} p_{\text{interp}}(r),
+  \qquad p_{\text{interp}}(r) = \max_{\tilde{r} \geq r} p(\tilde{r}),
+  \label{eq:ap}
+\end{equation}
+với $p(\tilde{r})$ là Precision tại mức Recall $\tilde{r}$. AP cao nghĩa là mô
+hình vừa tìm được nhiều phương tiện, vừa xếp các dự đoán đúng lên trước các dự
+đoán sai.
+
+mAP (mean AP) là trung bình AP của $C$ lớp. Tùy theo ngưỡng IoU, có
+các biến thể:
+\begin{itemize}
+  \item mAP50: AP tại ngưỡng IoU 0,5, cách tính truyền thống của
+        PASCAL VOC. Chỉ số này ``dễ tính'': khung dự đoán
+        chỉ cần trùng khoảng một nửa với khung thật.
+  \item mAP75: AP tại ngưỡng IoU 0,75, đòi hỏi khung bao khít hơn.
+  \item mAP50-95: trung bình AP trên 10 ngưỡng IoU từ 0,5 đến 0,95
+        với bước 0,05, là chỉ số chính của COCO:
+        \begin{equation}
+          \mathrm{mAP}_{50\text{-}95} = \frac{1}{C}\sum_{c=1}^{C}\ \frac{1}{10}
+          \sum_{\tau \in \{0.50,\, 0.55,\, \dots,\, 0.95\}} \mathrm{AP}_c(\tau).
+          \label{eq:map}
+        \end{equation}
+\end{itemize}
+
+Nhóm chọn mAP50-95 trên tập test làm chỉ số chính vì nó đánh giá đồng
+thời khả năng tìm đúng phương tiện và độ khít của khung bao; khung bao khít
+quan trọng với các ứng dụng như đo mật độ chiếm đường hay cắt ảnh phương tiện
+để nhận dạng biển số. mAP50 được dùng làm chỉ số phụ, và hiệu số giữa AP50 với
+AP50-95 của một lớp cho biết lớp đó bị ``tìm thấy nhưng khung chưa khít'' tới
+mức nào. Ngoài mAP chung, AP của \textit{từng lớp} luôn được báo cáo, vì dữ
+liệu mất cân bằng (Hình~\ref{fig:phanbolop}) có thể làm mAP chung che giấu kết
+quả kém ở lớp bus. Nhóm dùng lớp \texttt{MeanAveragePrecision} của thư viện
+\texttt{torchmetrics} để tính các chỉ số này theo đúng giao thức COCO, áp dụng
+cho mọi mô hình.
+
+\subsubsection{Ma trận nhầm lẫn cho bài toán phát hiện đối tượng}
+
+Ma trận nhầm lẫn cho biết mô hình nhầm lớp nào thành lớp nào. Với bài toán phát
+hiện đối tượng, ma trận được mở rộng thêm một hàng và một cột ``nền''
+(Bảng~\ref{tab:cmmau}). Các dự đoán có độ tin cậy $\geq 0{,}25$ được ghép với
+khung nhãn có IoU $\geq 0{,}5$ (không xét lớp khi ghép); mỗi cặp ghép được
+cộng vào ô (lớp thật, lớp dự đoán). Khung nhãn không được ghép được cộng vào
+cột ``bỏ sót'' (FN), dự đoán không được ghép được cộng vào hàng ``nền'' (FP).
+
+\begin{table}[H]
+  \centering
+  \caption{Cấu trúc ma trận nhầm lẫn mở rộng cho bài toán phát hiện đối tượng}
+  \label{tab:cmmau}
+  \begin{tabular}{|l|c|c|c|c|c|}
+    \hline
+    \textbf{Thật $\backslash$ Dự đoán} & \textbf{car} & \textbf{motorcycle} & \textbf{truck} & \textbf{bus} & \textbf{bỏ sót} \\ \hline
+    car        & đúng & nhầm lớp & nhầm lớp & nhầm lớp & FN \\ \hline
+    motorcycle & nhầm lớp & đúng & nhầm lớp & nhầm lớp & FN \\ \hline
+    truck      & nhầm lớp & nhầm lớp & đúng & nhầm lớp & FN \\ \hline
+    bus        & nhầm lớp & nhầm lớp & nhầm lớp & đúng & FN \\ \hline
+    nền        & FP & FP & FP & FP & -- \\ \hline
+  \end{tabular}
+\end{table}
+
+Ma trận này tách được ba loại lỗi khác nhau mà mAP gộp chung: nhầm lớp (ví dụ
+xe buýt bị nhận thành xe tải), bỏ sót và báo nhầm. Mỗi loại lỗi gợi ý một hướng
+cải tiến khác nhau, được phân tích ở mục~\ref{sec:phantichloi}.
+
+
+\subsection{Giao thức đánh giá}
+\label{sec:giaothuc}
+
+Nhóm dùng chiến lược hold-out với ba tập cố định train/valid/test như
+đã trình bày ở mục~\ref{sec:chuanbi}, thay cho kiểm định chéo $K$-fold, vì hai
+lý do. Thứ nhất, chi phí: mỗi lần huấn luyện một mô hình YOLO cỡ m mất khoảng 1 giờ trên
+2 GPU, kiểm định chéo 5-fold sẽ tăng chi phí lên năm lần trong khi tài nguyên
+GPU miễn phí của Kaggle có giới hạn theo tuần. Thứ hai, so sánh công bằng: cách
+chia có sẵn của bộ dữ liệu cho phép mọi mô hình (HOG + SVM, YOLOv8m-VN và
+YOLO11m-VN) được đánh giá trên đúng cùng 156 ảnh test.
+
+Để giảm rủi ro của hold-out, quy trình tuân thủ các nguyên tắc sau:
+\begin{itemize}
+  \item Tập test không được dùng cho bất kỳ quyết định nào trong quá
+        trình huấn luyện (chọn epoch, dừng sớm, chọn siêu tham số); các quyết
+        định này chỉ dựa trên tập valid.
+  \item Ngoài kết quả trên test, nhóm so sánh kết quả valid và test của cùng
+        một mô hình: nếu hai kết quả gần nhau, mô hình không bị ``học thuộc''
+        tập valid qua việc chọn epoch.
+  \item So sánh giữa các mô hình luôn dùng cùng dữ liệu, cùng cách chia, cùng
+        ngưỡng hậu xử lý và cùng mã tính chỉ số.
+  \item Hạn chế về ảnh gần trùng giữa các tập (mục~\ref{sec:chuanbi}) được
+        nêu rõ khi diễn giải kết quả.
+\end{itemize}
+
+
+Ngoài các nguyên tắc trên, để các mô hình thuộc hai họ khác nhau được chấm
+giống hệt nhau, nhóm thống nhất các điểm sau:
+\begin{itemize}
+  \item Cùng một mã tính chỉ số (\texttt{torchmetrics}) cho mọi mô hình. Với
+        các mô hình YOLO, dự đoán được lấy với ngưỡng tin cậy 0,001, NMS IoU 0,7, tối đa
+        100 khung/ảnh. Với HOG + SVM, điểm SVM được dùng thay cho độ tin cậy, tối
+        đa 100 khung/ảnh (mục~\ref{sec:hogsvm}).
+  \item Kiểm tra chéo cách chấm: mô hình YOLOv8m-VN được chấm lại bằng một chương trình
+        độc lập (dự đoán bằng Ultralytics, tính chỉ số bằng cùng
+        \texttt{torchmetrics}) và cho mAP50-95 0,6098, mAP50 0,9025, trùng với
+        kết quả lúc huấn luyện (0,6093 và 0,9022).
+  \item Ma trận nhầm lẫn và Precision, Recall, F1 được tính ở ngưỡng tin cậy
+        0,25 và ngưỡng IoU 0,5, gần với cách dùng thực tế.
+\end{itemize}
+
+\subsection{Các mô hình so sánh}
+
+Thí nghiệm trả lời hai câu hỏi: mô hình YOLO tinh chỉnh trên dữ liệu Việt Nam
+tốt hơn phương pháp học máy truyền thống HOG + SVM bao nhiêu, và giữa hai thế hệ
+YOLOv8 và YOLO11 cùng cỡ m, mô hình nào phù hợp hơn với bài toán. Ba mô hình được
+so sánh gồm:
+\begin{itemize}
+  \item HOG + SVM đã tinh chỉnh (mục~\ref{sec:hogsvm}): đại diện cho học máy
+        truyền thống, huấn luyện trên cùng tập train;
+  \item YOLOv8m-VN (mô hình chính): YOLOv8m (25,9 triệu tham số) khởi tạo từ
+        trọng số COCO và tinh chỉnh trên bộ dữ liệu Vietnamese vehicle với các
+        siêu tham số ở Bảng~\ref{tab:cauhinh}; dừng sớm ở epoch 70, mô hình tốt
+        nhất ở epoch 50;
+  \item YOLO11m-VN: YOLO11m (20,1 triệu tham số) tinh chỉnh với đúng cấu hình
+        của YOLOv8m-VN; dừng sớm ở epoch 68, mô hình tốt nhất ở epoch 48.
+\end{itemize}
+Hai mô hình tinh chỉnh dùng cùng dữ liệu, cùng siêu tham số và cùng tỉ lệ 35\%
+ảnh huấn luyện được biến đổi sang điều kiện ban đêm (mục~\ref{sec:tangcuongdem});
+tập valid và test vẫn là ảnh gốc. Vì vậy hai mô hình chỉ khác nhau ở kiến trúc.
+
+% ---------------------------------------------------------------------
+\section{Kết quả và thảo luận}
+\label{sec:ketqua}
+
+\subsection{Quá trình huấn luyện}
+
+Hình~\ref{fig:curvesM0} so sánh tổng hàm mất mát trên tập train và tập valid
+qua các epoch của hai mô hình tinh chỉnh. Với YOLOv8m-VN, mAP50-95 trên valid
+tăng nhanh trong 10 epoch đầu (từ 0,376 lên 0,547), sau đó tăng chậm và đi ngang
+quanh 0,60--0,62. Mô hình tốt nhất đạt 0,623 ở epoch 50; quá trình huấn luyện
+dừng sớm ở epoch 70 sau 20 epoch không cải thiện. Hàm mất mát trên valid tăng
+vọt ở epoch 3 (13,2) trong giai đoạn khởi động tốc độ học, khi nhánh phân loại
+vừa được khởi tạo mới, rồi giảm nhanh và đi ngang quanh 3,0 từ khoảng epoch 30.
+Trong khi đó, hàm mất mát trên train tiếp tục giảm (từ 2,59 ở epoch 30 xuống
+1,94 ở epoch 70), cho thấy mô hình bắt đầu quá khớp nhẹ và cơ chế dừng sớm đã
+dừng đúng lúc.
+
+YOLO11m-VN có diễn biến tương tự nhưng hội tụ chậm hơn ở giai đoạn đầu
+(mAP50-95 trên valid 0,497 ở epoch 10, so với 0,547 của YOLOv8m-VN), với đỉnh
+hàm mất mát valid thấp hơn ở epoch 3 (8,9). Mô hình tốt nhất đạt 0,611 trên
+valid ở epoch 48, thấp hơn YOLOv8m-VN một chút (0,623).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{ch3_loss_M0.png}
+  \caption{Tổng hàm mất mát trên tập train và tập valid qua các epoch của
+  (a) YOLOv8m-VN và (b) YOLO11m-VN (đường nét đứt: epoch có mAP50-95 trên valid
+  cao nhất)}
+  \label{fig:curvesM0}
+\end{figure}
+
+Với cả hai mô hình, kết quả trên tập test (0,609 và 0,597) gần với kết quả trên
+valid (0,623 và 0,611), nên việc chọn epoch dựa trên valid không làm mô hình
+``học thuộc'' tập valid.
+
+\subsection{So sánh với mô hình HOG + SVM}
+\label{sec:tn1}
+
+Bảng~\ref{tab:sosanhchinh} so sánh ba mô hình trên tập test;
+Bảng~\ref{tab:aptunglop} cho AP50-95 của từng lớp. Hình~\ref{fig:sosanhmohinh}
+biểu diễn trực quan cùng các số liệu này, mỗi nhóm cột đặt ba mô hình cạnh nhau
+trên cùng một chỉ số.
+
+\begin{table}[H]
+  \centering
+  \caption{So sánh các mô hình trên tập test (156 ảnh, 729 khung)}
+  \label{tab:sosanhchinh}
+  \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}X|c|c|c|}
+    \hline
+    \textbf{Mô hình} & \textbf{mAP50} & \textbf{mAP50-95} & \textbf{mAP75} \\ \hline
+    HOG + SVM    & 0,310 & 0,136 & 0,088 \\ \hline
+    YOLOv8m-VN   & \textbf{0,902} & \textbf{0,609} & \textbf{0,686} \\ \hline
+    YOLO11m-VN   & 0,898 & 0,597 & 0,665 \\ \hline
+  \end{tabularx}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{AP50-95 theo từng lớp trên tập test}
+  \label{tab:aptunglop}
+  \begin{tabular}{|l|c|c|c|c|}
+    \hline
+    \textbf{Mô hình} & \textbf{Ô tô} & \textbf{Xe máy} & \textbf{Xe tải} & \textbf{Xe buýt} \\ \hline
+    HOG + SVM    & 0,176 & 0,177 & 0,141 & 0,052 \\ \hline
+    YOLOv8m-VN   & 0,691 & \textbf{0,400} & \textbf{0,694} & \textbf{0,651} \\ \hline
+    YOLO11m-VN   & \textbf{0,693} & 0,388 & 0,687 & 0,619 \\ \hline
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{ch3_sosanh_mohinh.png}
+  \caption{So sánh ba mô hình trên tập test: (a) mAP50, mAP75 và mAP50-95;
+  (b) AP50-95 theo từng lớp}
+  \label{fig:sosanhmohinh}
+\end{figure}
+
+Từ hai bảng và Hình~\ref{fig:sosanhmohinh} có thể rút ra các nhận xét sau:
+\begin{itemize}
+  \item Hai mô hình YOLO tinh chỉnh vượt xa HOG + SVM. YOLOv8m-VN đạt
+        mAP50-95 0,609, gấp khoảng 4,5 lần HOG + SVM (0,136); YOLO11m-VN đạt
+        0,597. Mức tăng có ở cả bốn lớp, lớn nhất ở xe buýt (0,651 so với 0,052)
+        và xe tải (0,694 so với 0,141).
+  \item HOG + SVM yếu nhất ở độ khít của khung bao: mAP50 đạt 0,310 nhưng mAP75
+        chỉ 0,088. Cửa sổ trượt có hình dạng cố định và dịch theo bước 8 điểm
+        ảnh nên khó khớp chính xác với xe thật, kể cả khi đã có hồi quy khung
+        bao. Lớp xe buýt gần như không phát hiện được (0,052) vì quá ít mẫu và
+        hình dạng rất đa dạng. Ngược lại, các mô hình YOLO học đặc trưng nhiều
+        tầng và dự đoán trực tiếp tọa độ khung, nên vừa tìm được xe vừa định vị
+        chính xác.
+  \item Xe máy là lớp có khoảng cách nhỏ nhất giữa hai cách tiếp cận (0,400 so
+        với 0,177). Với hai mô hình YOLO, đây là lớp khó nhất vì khung nhỏ, chỉ
+        cần lệch vài điểm ảnh là IoU giảm mạnh (mục~\ref{sec:phantichloi});
+        ngược lại, với HOG + SVM, xe máy lại là lớp đạt AP50-95 cao nhất.
+  \item Hai mô hình tinh chỉnh cho kết quả rất gần nhau. YOLOv8m-VN cao hơn
+        YOLO11m-VN 0,012 mAP50-95 và 0,004 mAP50; chênh lệch rõ nhất ở mAP75
+        (0,021) và lớp xe buýt (0,032). Các chênh lệch này rất nhỏ so với khoảng
+        cách giữa hai mô hình YOLO và HOG + SVM, và nằm trong mức dao động có thể có giữa các lần huấn luyện.
+        Phân tích chi tiết được trình bày ở mục~\ref{sec:v8svsv8m}.
+\end{itemize}
+
+Hình~\ref{fig:dinhtinh} so sánh trực quan kết quả trên ba ảnh test. HOG + SVM
+tìm được một phần phương tiện nhưng khung lệch, có cả khung sai lớp. Hai mô hình tinh chỉnh tìm
+được gần như toàn bộ phương tiện với khung khít và độ tin cậy cao; kết quả của
+YOLOv8m-VN và YOLO11m-VN gần như giống nhau, khác biệt chủ yếu ở một vài xe nhỏ ở xa.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{ch3_qualitative.jpg}
+  \caption{So sánh kết quả trên ba ảnh test. HOG + SVM: các cửa sổ có điểm SVM
+  dương; các mô hình YOLO: các khung có độ tin cậy $\geq 0{,}25$}
+  \label{fig:dinhtinh}
+\end{figure}
+
+\subsection{So sánh YOLOv8m-VN và YOLO11m-VN}
+\label{sec:v8svsv8m}
+
+Bảng~\ref{tab:v8svsv8m} so sánh chi tiết hai mô hình tinh chỉnh. Các số lượng
+khung đúng, nhầm lớp, bỏ sót và báo nhầm được tính từ ma trận nhầm lẫn ở ngưỡng
+tin cậy 0,25 và IoU 0,5 (mục~\ref{sec:giaothuc}).
+
+\begin{table}[H]
+  \centering
+  \caption{So sánh hai mô hình YOLOv8m-VN và YOLO11m-VN trên tập test}
+  \label{tab:v8svsv8m}
+  \setstretch{1.1}
+  \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}X|c|c|}
+    \hline
+    \textbf{Chỉ tiêu} & \textbf{YOLOv8m-VN} & \textbf{YOLO11m-VN} \\ \hline
+    Số tham số & 25,9 triệu & 20,1 triệu \\ \hline
+    Thời gian suy luận trên CPU (ms/ảnh) & 539 & 523 \\ \hline
+    Epoch dừng / epoch tốt nhất & 70 / 50 & 68 / 48 \\ \hline
+    mAP50-95 tốt nhất trên valid & 0,623 & 0,611 \\ \hline
+    mAP50 / mAP50-95 trên test & 0,902 / 0,609 & 0,898 / 0,597 \\ \hline
+    Khung đúng (trên 729 khung nhãn) & 667 & 655 \\ \hline
+    Nhầm lớp & 6 & 9 \\ \hline
+    Bỏ sót & 56 & 65 \\ \hline
+    Báo nhầm & 190 & 134 \\ \hline
+    Precision / Recall (gộp bốn lớp) & 0,77 / 0,91 & 0,82 / 0,90 \\ \hline
+    F1: ô tô / xe máy / xe tải / xe buýt & 0,88 / 0,77 / 0,86 / 0,87 & 0,88 / 0,81 / 0,89 / 0,83 \\ \hline
+  \end{tabularx}
+\end{table}
+
+Thời gian suy luận được đo trên cùng một máy chỉ dùng CPU (2 luồng, ảnh
+$640 \times 640$, trung bình 20 ảnh test), chỉ có ý nghĩa so sánh tương đối giữa
+hai mô hình. Các nhận xét chính:
+\begin{itemize}
+  \item YOLO11m-VN gọn hơn: ít hơn khoảng 22\% tham số nhưng độ chính xác gần
+        như tương đương. Đây là kết quả của các cải tiến kiến trúc ở YOLO11
+        (mục~\ref{sec:yolo11}): khối C3k2 nhẹ hơn C2f, khối chú ý C2PSA và tích
+        chập tách kênh ở nhánh phân loại. Trên CPU, thời gian suy luận của hai mô
+        hình gần bằng nhau vì các phép tính chú ý và tích chập tách kênh không
+        tận dụng tốt phần cứng bằng tích chập thường.
+  \item Hai mô hình có kiểu lỗi khác nhau. YOLOv8m-VN tìm được nhiều xe hơn
+        (Recall cao hơn, 56 so với 65 khung bỏ sót) nhưng báo nhầm nhiều hơn
+        (190 so với 134). YOLO11m-VN thận trọng hơn: Precision cao hơn rõ rệt,
+        nhất là ở xe máy (0,77 so với 0,67), nên F1 của xe máy và xe tải cao hơn.
+  \item YOLOv8m-VN tốt hơn ở xe buýt (AP50-95 0,651 so với 0,619; F1 0,87 so
+        với 0,83). YOLO11m-VN nhầm 7 xe buýt thành ô tô, chủ yếu là xe khách nhỏ.
+        Với chỉ 46 khung xe buýt trong tập test, vài khung sai đã đủ tạo ra chênh
+        lệch này.
+  \item Chỉ số tổng hợp (mAP) nghiêng về YOLOv8m-VN, trong khi F1 ở ngưỡng 0,25
+        nghiêng về YOLO11m-VN ở hai trên bốn lớp. Do mỗi mô hình chỉ được huấn
+        luyện một lần, chênh lệch khoảng 0,01 mAP50-95 chưa đủ để kết luận mô hình
+        nào tốt hơn hẳn.
+\end{itemize}
+
+Nhóm chọn YOLOv8m-VN làm mô hình chính vì có mAP50-95, mAP75 trên test và
+mAP50-95 trên valid cao nhất. YOLO11m-VN là lựa chọn thay thế hợp lý khi cần mô
+hình nhỏ hơn hoặc ưu tiên ít báo nhầm.
+
+\subsection{Phân tích lỗi của mô hình YOLOv8m-VN}
+\label{sec:phantichloi}
+
+Hình~\ref{fig:cm} là ma trận nhầm lẫn của YOLOv8m-VN trên tập test;
+Bảng~\ref{tab:prf} tổng hợp Precision, Recall, F1 theo từng lớp.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.62\textwidth]{ch3_confusion.png}
+  \caption{Ma trận nhầm lẫn của YOLOv8m-VN trên tập test (độ tin cậy $\geq 0{,}25$, IoU $\geq 0{,}5$)}
+  \label{fig:cm}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Precision, Recall và F1 theo từng lớp của YOLOv8m-VN trên tập test}
+  \label{tab:prf}
+  \begin{tabular}{|l|c|c|c|}
+    \hline
+    \textbf{Lớp} & \textbf{Precision} & \textbf{Recall} & \textbf{F1} \\ \hline
+    Ô tô    & 0,84 & 0,93 & 0,88 \\ \hline
+    Xe máy  & 0,67 & 0,90 & 0,77 \\ \hline
+    Xe tải  & 0,80 & 0,93 & 0,86 \\ \hline
+    Xe buýt & 0,87 & 0,87 & 0,87 \\ \hline
+  \end{tabular}
+\end{table}
+
+Các nhận xét chính:
+\begin{itemize}
+  \item Rất ít nhầm lớp. Trong 673 cặp ghép giữa dự đoán và khung nhãn, chỉ 6
+        cặp bị sai lớp (đúng khoảng 99\%), trong đó 5 cặp liên quan đến xe buýt:
+        xe buýt bị nhận thành ô tô hoặc xe tải, và ngược lại (các xe khách nhỏ,
+        xe van); cặp còn lại là một xe tải bị nhận thành ô tô. Lỗi chủ yếu là báo nhầm (190 khung) và bỏ sót (56 khung).
+  \item Xe máy: tìm được nhưng khung chưa khít. AP50 của xe máy (0,848) gần
+        bằng các lớp khác nhưng AP50-95 chỉ 0,400, thấp nhất trong bốn lớp.
+        Nguyên nhân là 34,5\% khung xe máy nhỏ hơn $32 \times 32$ điểm ảnh
+        (mục~\ref{sec:dulieu}): với vật thể nhỏ, lệch vài điểm ảnh đã làm IoU
+        giảm mạnh. Ngoài ra, khung nhãn xe máy bao cả người lái, nên ranh giới
+        khung không rõ ràng.
+  \item Một phần báo nhầm là do thiếu nhãn. Xe máy chiếm hơn một nửa số khung
+        báo nhầm (99 trên 190), làm Precision của lớp này chỉ còn 0,67. Kiểm tra
+        trực quan (Hình~\ref{fig:loi}a) cho thấy nhiều khung ``báo nhầm'' thực
+        chất là xe máy ở xa không được gán nhãn. Vì vậy Precision thực tế của mô
+        hình có thể cao hơn số liệu đo được.
+  \item Bỏ sót tập trung ở xe nhỏ, ở xa, che khuất nhau ở phía trên ảnh
+        (Hình~\ref{fig:loi}b), đúng với các thách thức đã nêu ở
+        mục~\ref{sec:baitoan}. Xe máy có nhiều khung bỏ sót nhất (24), tiếp theo
+        là ô tô (19).
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{ch3_errors.jpg}
+  \caption{Ba kiểu lỗi của YOLOv8m-VN trên tập test: (a) báo nhầm, (b) bỏ sót,
+  (c) nhầm lớp. Khung xanh lá: đúng; đỏ: báo nhầm; vàng: khung nhãn bị bỏ sót;
+  tím: đúng vị trí nhưng sai lớp}
+  \label{fig:loi}
+\end{figure}
+
+\subsection{Đối chiếu với mục tiêu}
+\label{sec:doichieu}
+
+Bảng~\ref{tab:doichieu} đối chiếu kết quả của YOLOv8m-VN với các mục tiêu về độ
+chính xác và tốc độ đặt ra ở Bảng~\ref{tab:muctieu}.
+
+\begin{table}[H]
+  \centering
+  \caption{Đối chiếu kết quả của YOLOv8m-VN với mục tiêu}
+  \label{tab:doichieu}
+  \setstretch{1.1}
+  \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{3.6cm}|>{\raggedright\arraybackslash}p{3.8cm}|c|}
+    \hline
+    \textbf{Chỉ số} & \textbf{Mức mong muốn} & \textbf{Kết quả} & \textbf{Đánh giá} \\ \hline
+    mAP50-95 (test) & $\geq 0{,}55$ & 0,609 & Đạt \\ \hline
+    mAP50, F1 từng lớp & mAP50 $\geq 0{,}85$ & mAP50 0,902; F1 0,77--0,88 & Đạt \\ \hline
+    AP50-95 xe máy & Cao hơn rõ rệt HOG + SVM & 0,400 so với 0,177 & Đạt \\ \hline
+    Thời gian suy luận / ảnh & Thời gian thực trên GPU & Chưa đo trên GPU; trên CPU 2 luồng khoảng 0,54 s/ảnh & Chưa đánh giá \\ \hline
+  \end{tabularx}
+\end{table}
+
+Các yếu tố có thể ảnh hưởng đến kết quả. Khi diễn giải các con số trên cần
+lưu ý:
+\begin{itemize}
+  \item Tập test nhỏ (156 ảnh, 729 khung; lớp xe buýt chỉ 46 khung), nên kết quả
+        của từng lớp, nhất là xe buýt, có thể dao động giữa các lần huấn luyện.
+  \item Có ảnh gần trùng giữa các tập (mục~\ref{sec:chuanbi}): 4 trên 156 ảnh
+        test có ảnh gần giống trong tập train, có thể làm kết quả test cao hơn
+        thực tế một chút.
+  \item Bộ test chỉ có ảnh ban ngày và được giữ nguyên, nên các kết quả trên chưa
+        phản ánh khả năng của mô hình trong điều kiện ban đêm.
+  \item Tốc độ mới chỉ được đo trên CPU; mục tiêu xử lý thời gian thực trên GPU
+        chưa được kiểm chứng.
+  \item Mỗi mô hình chỉ được huấn luyện một lần với một hạt giống ngẫu nhiên,
+        nên chênh lệch nhỏ giữa YOLOv8m-VN và YOLO11m-VN cần được diễn giải thận
+        trọng.
+\end{itemize}
+
+% ---------------------------------------------------------------------
+\section{Demo ứng dụng}
+\label{sec:demo}
+
+Để minh họa khả năng sử dụng mô hình trong thực tế, nhóm xây dựng một ứng dụng
+web chạy cục bộ bằng thư viện Streamlit. Ứng dụng tích hợp hai mô hình đã tinh
+chỉnh là YOLOv8m-VN và YOLO11m-VN, cho phép chạy mô hình trên ảnh của tập test,
+ảnh tải lên và video, xem khung phát hiện, đếm số xe theo từng lớp và so sánh
+trực tiếp hai mô hình trên cùng một đầu vào.
+
+\subsection{Kiến trúc và công nghệ}
+
+Ứng dụng gồm hai tầng (Hình~\ref{fig:demokientruc}). Tầng giao diện
+(\texttt{app.py}) nhận đầu vào, các tùy chọn của người dùng và hiển thị kết quả.
+Tầng suy luận (\texttt{infer.py}) không phụ thuộc vào giao diện, gồm các bước:
+đưa ảnh về kích thước $640 \times 640$ giống hệt lúc huấn luyện, dự đoán bằng
+mô hình đã chọn, lọc theo ngưỡng độ tin cậy và NMS, đổi tọa độ khung về kích
+thước ảnh gốc, rồi vẽ khung và đếm xe. Với video, mỗi khung hình được dự đoán
+rồi đưa qua bộ theo dõi ByteTrack để gán mã định danh cho từng xe, nhờ đó mỗi xe
+chỉ được đếm một lần dù xuất hiện trong nhiều khung hình.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[font=\small,
+      buoc/.style={draw,rounded corners=3pt,fill=black!5,align=center,minimum height=1.1cm,text width=2.6cm},
+      mui/.style={-{Stealth[length=2.3mm]},thick}]
+    \node[buoc,fill=black!12] (in) at (0,0) {Ảnh / video\\tải lên};
+    \node[buoc] (pre) at (3.4,0) {Đưa về\\$640 \times 640$};
+    \node[buoc,fill=orange!10] (yolo) at (6.8,0) {YOLOv8m-VN\\hoặc YOLO11m-VN};
+    \node[buoc] (nms) at (10.2,0) {Ngưỡng tin cậy\\và NMS};
+    \node[buoc] (track) at (10.2,-2.0) {ByteTrack\\(chỉ với video)};
+    \node[buoc] (draw) at (6.8,-2.0) {Vẽ khung,\\đếm xe theo lớp};
+    \node[buoc,fill=green!10] (out) at (3.4,-2.0) {Giao diện\\Streamlit};
+    \draw[mui] (in)--(pre); \draw[mui] (pre)--(yolo); \draw[mui] (yolo)--(nms);
+    \draw[mui] (nms)--(track); \draw[mui] (track)--(draw); \draw[mui] (draw)--(out);
+  \end{tikzpicture}
+  \caption{Kiến trúc của ứng dụng demo}
+  \label{fig:demokientruc}
+\end{figure}
+
+Các công nghệ sử dụng gồm: Streamlit cho giao diện; Ultralytics và PyTorch cho
+suy luận và theo dõi ByteTrack; OpenCV để đọc, ghi và vẽ ảnh; torchmetrics để
+tính độ đo trên từng ảnh; Altair để vẽ biểu đồ; imageio-ffmpeg để ghi video kết
+quả theo chuẩn H.264, phát được trực tiếp trên trình duyệt. Ứng dụng chạy được
+trên CPU, không yêu cầu GPU. Trọng số của hai mô hình được đọc trực tiếp từ thư
+mục kết quả huấn luyện. Để chắc chắn ứng dụng dự đoán giống hệt lúc đánh giá,
+nhóm dùng hàm dự đoán của ứng dụng chấm lại toàn bộ tập test: YOLOv8m-VN đạt
+mAP50-95 0,610 và YOLO11m-VN đạt 0,599, khớp với Bảng~\ref{tab:sosanhchinh}
+(sai khác không quá 0,002 do làm tròn và thứ tự xử lý).
+
+\subsection{Giao diện và chức năng}
+
+Thanh bên trái của giao diện cho phép chọn mô hình (kèm kết quả của mô hình đó
+trên tập test), điều chỉnh ngưỡng độ tin cậy (mặc định 0,25) và ngưỡng IoU của
+NMS (mặc định 0,7), kèm chú thích màu của bốn lớp. Phần chính gồm ba thẻ chức
+năng:
+\begin{itemize}
+  \item Ảnh trong tập test. Người dùng chọn một ảnh của tập test gốc (giữ
+        nguyên, không biến đổi). Ứng dụng hiển thị nhãn thật (khung nét đứt)
+        cạnh kết quả dự đoán (khung nét liền), các chỉ số Precision, Recall,
+        mAP50, mAP50-95 tính riêng trên ảnh đó, và bảng số khung đúng, sai, bỏ
+        sót theo từng lớp (Hình~\ref{fig:demotest}).
+  \item Ảnh tải lên. Người dùng tải lên một ảnh bất kỳ; ứng dụng chạy cả hai
+        mô hình trên cùng ảnh, hiển thị hai kết quả cạnh nhau cùng bảng và biểu
+        đồ số xe theo lớp của từng mô hình (Hình~\ref{fig:demoupload}). Ngoài
+        ra có tùy chọn chuyển ảnh tải lên sang điều kiện ban đêm mô phỏng để
+        quan sát phản ứng của mô hình; tùy chọn này chỉ phục vụ minh họa, không
+        dùng trong đánh giá.
+  \item Video. Người dùng tải lên một video; ứng dụng xử lý từng khung hình (có
+        thể chọn chỉ xử lý 1 trên $k$ khung để tăng tốc), hiển thị khung đang xử
+        lý trong lúc chạy, sau đó trả về video kết quả có khung và mã định danh
+        của từng xe, tổng số xe khác nhau theo lớp, biểu đồ số xe trong khung
+        hình theo thời gian và nút tải video kết quả (Hình~\ref{fig:demovideo}).
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{ch3_demo_test.png}
+  \caption{Thẻ ``Ảnh trong tập test'' với ảnh 056 của tập test và mô hình
+  YOLOv8m-VN: nhãn thật (trái), dự đoán (phải) và độ đo của ảnh}
+  \label{fig:demotest}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{ch3_demo_upload.png}
+  \caption{Thẻ ``Ảnh tải lên'': so sánh YOLOv8m-VN và YOLO11m-VN trên cùng một
+  ảnh giao thông}
+  \label{fig:demoupload}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{ch3_demo_video.png}
+  \caption{Thẻ ``Video'' sau khi xử lý một video mẫu (video \texttt{car-detection.mp4}
+  của Intel, giấy phép CC BY 4.0): số xe khác nhau theo lớp, video kết quả có mã
+  định danh và biểu đồ số xe theo thời gian}
+  \label{fig:demovideo}
+\end{figure}
+
+\subsection{Kết quả chạy thử}
+
+Trên ảnh 056 của tập test ở Hình~\ref{fig:demotest} (11 khung nhãn thật: 2 ô
+tô, 1 xe máy, 6 xe tải, 2 xe buýt), YOLOv8m-VN đưa ra 8 khung ở ngưỡng 0,25,
+trong đó 7 khung đúng, đạt Precision 87,5\% và Recall 63,6\%. Các xe tải và xe
+buýt lớn phần lớn được phát hiện đúng; 4 khung bỏ sót gồm hai ô tô, một xe máy
+và một xe tải, đều là xe nhỏ ở xa phía trên ảnh và che khuất nhau. Đây cũng là kiểu lỗi chính đã phân tích ở
+mục~\ref{sec:phantichloi}. Trên cùng ảnh, YOLO11m-VN đưa ra 6 khung, cả 6 đều
+đúng (Precision 100\%, Recall 54,5\%), phù hợp với nhận xét YOLO11m-VN thận trọng
+hơn ở mục~\ref{sec:v8svsv8m}.
+
+Trên ảnh ở Hình~\ref{fig:demoupload} (ảnh 084 của tập test, 11 khung nhãn
+thật: 3 ô tô, 4 xe máy, 2 xe tải, 2 xe buýt), cả hai mô hình đều phát hiện đúng
+đủ 11 khung. YOLOv8m-VN có thêm 2 khung xe máy không khớp nhãn, YOLO11m-VN có
+thêm 1 khung. Ảnh có nhiều xe máy ở xa không được gán nhãn, nên một phần các
+khung ``sai'' này có thể là xe thật.
+
+Với video ở Hình~\ref{fig:demovideo} (30 giây, $768 \times 432$), ứng dụng đếm
+được 4 ô tô khác nhau, khớp với số xe xuất hiện trong video. Biểu đồ theo thời
+gian cho thấy ở vài khung hình lẻ, xe bị nhận nhầm thành xe máy hoặc xe tải;
+nhờ mỗi mã theo dõi được gán lớp xuất hiện nhiều nhất qua các khung hình, số
+đếm cuối cùng vẫn đúng. Video này chỉ dùng
+để minh họa chức năng theo vết và đếm xe, không phải cảnh giao thông Việt Nam.
+Trong môi trường chạy thử chỉ có CPU 2 luồng, tốc độ xử lý khoảng 1,7 khung hình
+mỗi giây; trên máy có GPU hoặc CPU mạnh hơn, tốc độ sẽ cao hơn, và với video dài
+có thể chọn bỏ bớt khung hình để xử lý nhanh hơn.
